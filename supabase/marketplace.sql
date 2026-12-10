@@ -6,7 +6,9 @@ create table if not exists public.listing_inquiries (
   seller_id uuid not null references auth.users(id) on delete cascade,
   message text not null check (char_length(message) between 5 and 2000),
   created_at timestamptz not null default now(),
-  read_at timestamptz
+  read_at timestamptz,
+  seller_reply text check (seller_reply is null or char_length(seller_reply) between 1 and 2000),
+  replied_at timestamptz
 );
 
 create index if not exists listing_inquiries_seller_idx
@@ -50,4 +52,4 @@ create policy "Sellers can mark own approved listings sold"
 
 -- Restrict inquiry updates to the read marker only.
 revoke update on public.listing_inquiries from authenticated;
-grant update (read_at) on public.listing_inquiries to authenticated;
+grant update (read_at, seller_reply, replied_at) on public.listing_inquiries to authenticated;
