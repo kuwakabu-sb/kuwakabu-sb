@@ -247,20 +247,6 @@ export default function MyPage() {
     finally { setBusyId(""); }
   }
 
-  async function markSold(item: MyListing) {
-    if (!window.confirm(`「${item.title}」を売却済みにしますか？`)) return;
-    setBusyId(item.id); setMessage("");
-    try {
-      const { data: updated, error } = await createClient().from("listings").update({ status: "sold" })
-        .eq("id", item.id).eq("status", "approved").select("id").maybeSingle();
-      if (error) throw error;
-      if (!updated) throw new Error("この商品はすでに状態が変更されています。ページを再読み込みしてください。");
-      setItems(current => current.map(entry => entry.id === item.id ? { ...entry, status: "sold" } : entry));
-      setMessage("売却済みに変更しました。");
-    } catch (error) { setMessage(error instanceof Error ? error.message : "変更できませんでした。"); }
-    finally { setBusyId(""); }
-  }
-
   async function markRead(item: Inquiry) {
     if (item.read_at) return;
     try {
@@ -387,7 +373,7 @@ export default function MyPage() {
                 {item.status === "rejected" && item.review_note && <p className="form-hint">運営からのコメント：{item.review_note}</p>}
                 <div className="actions">
                   {item.status === "pending_review" && <button className="button outline" disabled={!!busyId} onClick={() => cancelPending(item)}>{busyId === item.id ? "処理中..." : "申請を取り消す"}</button>}
-                  {item.status === "approved" && <><Link className="button outline" href={`/listings/${item.id}`}>商品ページ</Link><Link className="button outline" href={`/listings/${item.id}/edit`}>編集</Link>{item.listing_type !== "trade" && <button className="button gold" disabled={!!busyId} onClick={() => markSold(item)}>{busyId === item.id ? "処理中..." : "売却済みにする"}</button>}</> }
+                  {item.status === "approved" && <><Link className="button outline" href={`/listings/${item.id}`}>商品ページ</Link><Link className="button outline" href={`/listings/${item.id}/edit`}>編集</Link><span className="form-hint">売買成立時は注文手続きから完了してください。</span></> }
                   {(item.status === "pending_review" || item.status === "rejected") && <Link className="button outline" href={`/listings/${item.id}/edit`}>{item.status === "rejected" ? "修正して再申請" : "編集"}</Link>}
                   {item.status === "rejected" && <p className="form-hint">非承認の商品です。内容を修正して再審査に提出できます。</p>}
                 </div>
