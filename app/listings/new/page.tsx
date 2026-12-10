@@ -1,0 +1,56 @@
+"use client";
+
+import Link from "next/link";
+import { FormEvent, useState } from "react";
+import { createClient } from "../../../client";
+
+export default function NewListingPage() {
+  const [title,setTitle]=useState(""); const [category,setCategory]=useState("クワガタ");
+  const [species,setSpecies]=useState(""); const [price,setPrice]=useState("");
+  const [description,setDescription]=useState(""); const [photo,setPhoto]=useState<File|null>(null);
+  const [busy,setBusy]=useState(false); const [message,setMessage]=useState("");
+
+  async function submit(e:FormEvent<HTMLFormElement>) {
+    e.preventDefault(); setBusy(true); setMessage("");
+    try {
+      if (!photo) throw new Error("商品写真を1枚以上選択してください。");
+      if (!photo.type.startsWith("image/")) throw new Error("写真ファイルを選択してください。");
+      if (photo.size > 5*1024*1024) throw new Error("写真は5MB以下にしてください。");
+      const supabase=createClient();
+      const {data:{user},error:authError}=await supabase.auth.getUser();
+      if(authError) throw authError;
+      if(!user) throw new Error("出品にはログインが必要です。トップページからログインしてください。");
+      const ext=photo.name.split(".").pop()?.toLowerCase() || "jpg";
+      const path=user.id+"/"+crypto.randomUUID()+"."+ext;
+      const {error:uploadError}=await supabase.storage.from("listing-photos").upload(path,photo,{upsert:false,contentType:photo.type});
+      if(uploadError) throw uploadError;
+      const {data:{publicUrl}}=supabase.storage.from("listing-photos").getPublicUrl(path);
+      const {error:insertError}=await supabase.from("listings").insert({
+        seller_id:user.id,title:title.trim(),category,species:species.trim()||null,
+        price:Number(price),description:description.trim(),photo_url:publicUrl,status:"pending_review"
+      });
+      if(insertError) throw insertError;
+      setMessage("出品申請を受け付けました。管理者の確認後に商品一覧へ掲載されます。");
+      setTitle("");setSpecies("");setPrice("");setDescription("");setPhoto(null);
+      const input=document.getElementById("listing-photo") as HTMLInputElement|null;
+      if(input) input.value="";
+    } catch(err) { setMessage(err instanceof Error?err.message:"出品に失敗しました。"); }
+    finally { setBusy(false); }
+  }
+
+  return <main className="shell page-shell">
+    <header className="topbar"><Link className="brand" href="/"><span className="mark">K</span><span>KUWAKABU <b>SB</b></span></Link><nav><Link href="/listings">商品一覧</Link></nav></header>
+    <section className="page-heading"><p className="eyebrow">SELL ON KUWAKABU SB</p><h1>商品を出品する</h1><p className="muted">写真を必ず登録してください。申請後、確認を経て掲載されます。</p></section>
+    <form className="listing-form" onSubmit={submit}>
+      <label>商品名<input required maxLength={100} value={title} onChange={e=>setTitle(e.target.value)} placeholder="例：スマトラオオヒラタ 成虫ペア"/></label>
+      <label>カテゴリ<select value={category} onChange={e=>setCategory(e.target.value)}><option>クワガタ</option><option>カブトムシ</option><option>幼虫</option><option>用品</option></select></label>
+      <label>種類・産地・血統など<input value={species} onChange={e=>setSpecies(e.target.value)} maxLength={120} placeholder="例：アチェ産 CBF1"/></label>
+      <label>販売価格（円）<input required type="number" min="1" max="99999999" step="1" value={price} onChange={e=>setPrice(e.target.value)} placeholder="例：5000"/></label>
+      <label>商品説明<textarea required minLength={10} maxLength={3000} rows={6} value={description} onChange={e=>setDescription(e.target.value)} placeholder="サイズ、羽化日、状態、発送方法などを記入してください。"/></label>
+      <label>商品写真（必須・5MB以下）<input id="listing-photo" required type="file" accept="image/*" onChange={e=>setPhoto(e.target.files?.[0]??null)}/></label>
+      <p className="form-hint">生体の販売・譲渡に関する法令、輸入規制、飼育・発送条件を確認し、適法な商品だけを出品してください。</p>
+      <button className="button gold full" disabled={busy}>{busy?"送信中...":"出品申請する"}</button>
+      {message && <p className="notice" role="status">{message}</p>}
+    </form>
+  </main>;
+}
