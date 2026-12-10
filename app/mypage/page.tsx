@@ -263,7 +263,7 @@ export default function MyPage() {
     <main className="shell page-shell">
       <header className="topbar">
         <Link className="brand" href="/"><span className="mark">K</span><span>KUWAKABU <b>SB</b></span></Link>
-        <nav><Link href="/listings">商品一覧</Link><Link href="/exchange">交換広場</Link>{isAdmin && <Link href="/admin/review">出品審査</Link>}<Link className="button gold" href="/listings/new">出品する</Link></nav>
+        <nav><Link href="/listings">商品一覧</Link><Link href="/exchange">交換広場</Link>{isAdmin && <><Link href="/admin/review">出品審査</Link><Link href="/admin/orders">注文管理</Link><Link href="/admin/fees">手数料台帳</Link></>}<Link className="button gold" href="/listings/new">出品する</Link></nav>
       </header>
       <section className="page-heading"><p className="eyebrow">MY ACCOUNT</p><h1>マイページ</h1><p className="muted">会員情報・出品状況・お問い合わせ・交換の連絡を確認できます。</p></section>
       {loading ? <p className="muted">読み込み中...</p> : <>
