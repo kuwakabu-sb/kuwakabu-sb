@@ -37,6 +37,8 @@ export default function OrderDetailPage() {
   const [actionMessage, setActionMessage] = useState("");
   const [shippingCarrier, setShippingCarrier] = useState("");
   const [trackingNumber, setTrackingNumber] = useState("");
+  const [shippingAmount, setShippingAmount] = useState("0");
+  const [shippingPayer, setShippingPayer] = useState<"" | "buyer" | "seller">("");
 
   useEffect(() => {
     let active = true;
@@ -53,7 +55,13 @@ export default function OrderDetailPage() {
         if (!user) throw new Error("注文の確認にはログインが必要です。");
         if (orderError) throw orderError;
         if (data.buyer_id !== user.id && data.seller_id !== user.id) throw new Error("この注文を確認する権限がありません。");
-        if (active) { setUserId(user.id); setIsAdmin(user.app_metadata?.role === "admin"); setOrder(data as Order); }
+        if (active) {
+          setUserId(user.id);
+          setIsAdmin(user.app_metadata?.role === "admin");
+          setOrder(data as Order);
+          setShippingAmount(String(data.shipping_amount ?? 0));
+          setShippingPayer(data.shipping_payer === "buyer" || data.shipping_payer === "seller" ? data.shipping_payer : "");
+        }
       } catch (e) {
         if (active) setError(e instanceof Error ? e.message : "注文を読み込めませんでした。");
       } finally {
@@ -63,6 +71,30 @@ export default function OrderDetailPage() {
     void load();
     return () => { active = false; };
   }, [params.id]);
+
+  async function saveShippingTerms() {
+    if (!order || !shippingPayer) return;
+    const amount = Number(shippingAmount);
+    if (!Number.isInteger(amount) || amount < 0 || amount > 99999999) {
+      setActionMessage("送料は0〜99,999,999円の整数で入力してください。");
+      return;
+    }
+    setActionBusy(true);
+    setActionMessage("");
+    try {
+      const { error } = await createClient().rpc("set_marketplace_order_shipping", {
+        p_order_id: order.id,
+        p_shipping_amount: amount,
+        p_shipping_payer: shippingPayer,
+      });
+      if (error) throw error;
+      window.location.reload();
+    } catch (e) {
+      setActionMessage(e instanceof Error ? e.message : "送料条件を保存できませんでした。");
+    } finally {
+      setActionBusy(false);
+    }
+  }
 
   async function confirmCodCollection() {
     if (!order) return;
@@ -122,6 +154,7 @@ export default function OrderDetailPage() {
           <div className="profile-line"><span>出品者受取予定額（送料別）</span><b>{"¥" + (order.item_price - Math.round(order.item_price * 0.03)).toLocaleString("ja-JP")}</b></div>
           <div className="profile-line"><span>送料</span><b>{order.shipping_amount > 0 ? "¥" + order.shipping_amount.toLocaleString("ja-JP") : "未確定"}</b></div>
           <div className="profile-line"><span>送料負担</span><b>{order.shipping_payer === "buyer" ? "購入者" : order.shipping_payer === "seller" ? "出品者" : "相談中"}</b></div>
+          <div className="profile-line"><span>購入者の支払予定合計</span><b>{"¥" + (order.item_price + (order.shipping_payer === "buyer" ? order.shipping_amount : 0)).toLocaleString("ja-JP")}</b></div>
           <div className="profile-line"><span>支払い方法</span><b>{order.payment_method === "paypay" ? "PayPay" : "着払い（代金引換）"}</b></div>
           <div className="profile-line"><span>支払い状況</span><b>{paymentLabels[order.payment_status] ?? order.payment_status}</b></div>
           {order.shipping_carrier && <div className="profile-line"><span>配送会社</span><b>{order.shipping_carrier}</b></div>}
@@ -137,10 +170,14 @@ export default function OrderDetailPage() {
             </div>
           </div>}
           {userId === order.seller_id && order.order_status === "accepted" && <div className="inquiry-panel">
-            <h3>発送情報を登録</h3>
+            <h3>送料・発送情報</h3>
+            <label>送料（円）<input type="number" min="0" max="99999999" step="1" value={shippingAmount} onChange={e => setShippingAmount(e.target.value)} /></label>
+            <label>送料を負担する人<select value={shippingPayer} onChange={e => setShippingPayer(e.target.value as "" | "buyer" | "seller")}><option value="">選択してください</option><option value="buyer">購入者</option><option value="seller">出品者</option></select></label>
+            <button className="button outline full" disabled={actionBusy || !shippingPayer} onClick={saveShippingTerms}>送料条件を保存</button>
+            <p className="form-hint">送料は購入者と出品者で確認してから保存してください。運営手数料3％の計算には送料を含めません。</p>
             <label>配送会社<input value={shippingCarrier} onChange={e => setShippingCarrier(e.target.value)} maxLength={80} placeholder="例：ヤマト運輸" /></label>
             <label>追跡番号<input value={trackingNumber} onChange={e => setTrackingNumber(e.target.value)} maxLength={100} placeholder="追跡番号" /></label>
-            <button className="button gold full" disabled={actionBusy || !shippingCarrier.trim() || !trackingNumber.trim()} onClick={() => updateOrder("ship")}>発送済みにする</button>
+            <button className="button gold full" disabled={actionBusy || !shippingCarrier.trim() || !trackingNumber.trim() || !shippingPayer} onClick={() => updateOrder("ship")}>発送済みにする</button>
             {order.payment_method === "paypay" && order.payment_status !== "confirmed" && <p className="form-hint">PayPayの入金確認が完了するまで発送操作はできません。</p>}
             {order.payment_method === "cod" && <p className="form-hint">着払いは配送会社が配達時に代金を回収します。集金確認後、運営側で確認状態を更新します。</p>}
           </div>}
