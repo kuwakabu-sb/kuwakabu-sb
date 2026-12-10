@@ -12,7 +12,7 @@ type MyListing = {
 type Favorite = { listing_id: string; listings: { title: string; price: number; photo_url: string } | null };
 type ExchangeRequest = {
   id: string; listing_id: string; offered_listing_id: string | null; requester_id: string; owner_id: string;
-  offer_description: string; cash_from_requester: number; status: "pending" | "accepted" | "rejected" | "cancelled" | "completed";
+  offer_description: string; cash_from_requester: number; status: string;
   created_at: string; listings: { title: string } | null;
 };
 type Inquiry = {
@@ -148,17 +148,6 @@ export default function MyPage() {
     finally { setBusyId(""); }
   }
 
-  async function respondToExchange(item: ExchangeRequest, status: "accepted" | "rejected") {
-    if (!window.confirm(status === "accepted" ? "この交換申請を承認しますか？発送方法や日程は当事者同士で確認してください。" : "この交換申請を辞退しますか？")) return;
-    setBusyId(item.id); setMessage("");
-    try {
-      const { error } = await createClient().from("exchange_requests").update({ status }).eq("id", item.id).eq("status", "pending");
-      if (error) throw error;
-      setReceivedExchanges(current => current.map(entry => entry.id === item.id ? { ...entry, status } : entry));
-      setMessage(status === "accepted" ? "交換申請を承認しました。" : "交換申請を辞退しました。");
-    } catch (error) { setMessage(error instanceof Error ? error.message : "更新できませんでした。"); }
-    finally { setBusyId(""); }
-  }
   async function signOut() {
     setBusy(true); setMessage("");
     try {
@@ -229,18 +218,23 @@ export default function MyPage() {
             </article>)}</div>}
         </section>
         <section className="inbox-section">
-          <div className="section-heading"><div><p className="eyebrow">EXCHANGE INBOX</p><h2>届いた交換申請</h2></div><span className="muted">{receivedExchanges.filter(item => item.status === "pending").length} 件未対応</span></div>
-          {receivedExchanges.length === 0 ? <div className="empty-market"><p>交換申請はまだありません。</p></div> : <div className="inquiry-list">{receivedExchanges.map(item => <article className="inquiry-card" key={item.id}>
-            <div className="inquiry-meta"><b>{item.listings?.title ?? "出品商品"}</b><span className="muted">{item.status === "pending" ? "返答待ち" : item.status === "accepted" ? "承認済み" : item.status === "rejected" ? "辞退" : item.status === "cancelled" ? "申請取消" : "完了"}</span></div>
-            <p>{item.offer_description}</p><p className="muted">申請者からの差額：¥{item.cash_from_requester.toLocaleString("ja-JP")}</p><Link className="button outline" href={`/exchange/${item.id}`}>交換ページ・メッセージを開く</Link>
-            {item.status === "pending" && <div className="actions"><button className="button gold" disabled={!!busyId} onClick={() => respondToExchange(item, "accepted")}>交換を承認</button><button className="button outline" disabled={!!busyId} onClick={() => respondToExchange(item, "rejected")}>辞退する</button></div>}
-          </article>)}</div>}
+          <div className="section-heading"><div><p className="eyebrow">EXCHANGE WAITING ROOM</p><h2>届いた交換希望者</h2></div><span className="muted">{receivedExchanges.filter(item => ["pending","negotiating"].includes(item.status)).length} 件</span></div>
+          {receivedExchanges.length === 0 ? <div className="empty-market"><p>交換希望者はまだいません。</p></div> :
+            <div className="inquiry-list">{Array.from(new Map(receivedExchanges.map(item => [item.listing_id, item])).values()).map(item => {
+              const count = receivedExchanges.filter(entry => entry.listing_id === item.listing_id && ["pending","negotiating"].includes(entry.status)).length;
+              return <article className="inquiry-card" key={item.listing_id}>
+                <div className="inquiry-meta"><b>{item.listings?.title ?? "交換出品"}</b><span className="muted">希望者 {count} 人</span></div>
+                <Link className="button gold" href={`/exchange/${item.listing_id}/applicants`}>希望者を比較して選ぶ</Link>
+              </article>;
+            })}</div>}
         </section>
         <section className="inbox-section">
           <div className="section-heading"><div><p className="eyebrow">MY EXCHANGE REQUESTS</p><h2>自分が申し込んだ交換</h2></div><span className="muted">{sentExchanges.length} 件</span></div>
           {sentExchanges.length === 0 ? <div className="empty-market"><p>申し込んだ交換はありません。</p></div> : <div className="inquiry-list">{sentExchanges.map(item => <article className="inquiry-card" key={item.id}>
-            <div className="inquiry-meta"><b>{item.listings?.title ?? "交換希望商品"}</b><span className="muted">{item.status === "pending" ? "返答待ち" : item.status === "accepted" ? "承認済み" : item.status === "rejected" ? "辞退" : item.status === "cancelled" ? "申請取消" : "完了"}</span></div>
-            <p>{item.offer_description}</p><p className="muted">追加差額：¥{item.cash_from_requester.toLocaleString("ja-JP")}</p><Link className="button outline" href={`/exchange/${item.id}`}>交換ページ・メッセージを開く</Link>
+            <div className="inquiry-meta"><b>{item.listings?.title ?? "交換希望商品"}</b><span className="muted">{item.status === "pending" ? "出品者の選考待ち" : item.status === "negotiating" ? "交渉中" : item.status === "failed" ? "交渉失敗" : item.status === "not_selected" ? "今回は選ばれませんでした" : item.status === "cancelled" ? "申請取消" : item.status === "completed" ? "交換完了" : item.status}</span></div>
+            <p>{item.offer_description}</p><p className="muted">追加差額の提案：¥{item.cash_from_requester.toLocaleString("ja-JP")}</p>
+            {["negotiating","failed","completed"].includes(item.status) && <Link className="button outline" href={`/exchange/${item.id}`}>交換チャットを開く</Link>}
+            {item.status === "pending" && <p className="form-hint">出品者が候補を選ぶまでお待ちください。</p>}
           </article>)}</div>}
         </section>
       </>}
