@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { createClient } from "../../../client";
 
 type Listing = {
@@ -14,6 +14,7 @@ type Listing = {
 
 export default function ListingDetailPage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const [item, setItem] = useState<Listing | null>(null);
   const [activePhoto, setActivePhoto] = useState(0);
   const [userId, setUserId] = useState("");
@@ -119,15 +120,34 @@ export default function ListingDetailPage() {
       if (!user) throw new Error("お問い合わせにはログインが必要です。");
       if (user.id === item.seller_id) throw new Error("自分の出品にはお問い合わせできません。");
       if (inquiry.trim().length < 5 || inquiry.trim().length > 2000) throw new Error("お問い合わせは空白を除いて5〜2000文字で入力してください。");
-      const { error: insertError } = await supabase.from("listing_inquiries").insert({
+      const { data: existingInquiry, error: lookupError } = await supabase.from("listing_inquiries")
+        .select("id").eq("listing_id", item.id).eq("buyer_id", user.id).maybeSingle();
+      if (lookupError) throw lookupError;
+      if (existingInquiry) {
+        router.push("/inquiries/" + existingInquiry.id);
+        return;
+      }
+      const { data: createdInquiry, error: insertError } = await supabase.from("listing_inquiries").insert({
         listing_id: item.id,
         buyer_id: user.id,
         seller_id: item.seller_id,
         message: inquiry.trim(),
-      });
-      if (insertError) throw insertError;
+      }).select("id").single();
+      if (insertError) {
+        if (insertError.code === "23505") {
+          const { data: concurrentInquiry, error: concurrentLookupError } = await supabase.from("listing_inquiries")
+            .select("id").eq("listing_id", item.id).eq("buyer_id", user.id).maybeSingle();
+          if (concurrentLookupError) throw concurrentLookupError;
+          if (concurrentInquiry) {
+            router.push("/inquiries/" + concurrentInquiry.id);
+            return;
+          }
+        }
+        throw insertError;
+      }
+      if (!createdInquiry) throw new Error("お問い合わせを作成できませんでした。");
       setInquiry("");
-      setMessage("出品者へお問い合わせを送信しました。返信はマイページで確認できます。");
+      router.push("/inquiries/" + createdInquiry.id);
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "送信できませんでした。");
     } finally {
