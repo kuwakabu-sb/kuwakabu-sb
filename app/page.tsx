@@ -102,9 +102,29 @@ export default function Home() {
         },
       });
       if (error) throw error;
-      setMessage("確認メールの再送リクエストを受け付けました。メールの到着には時間がかかる場合があります。");
+      setMessage("確認メールの再送を受け付けました。メールが届かない場合は、迷惑メールフォルダも確認してください。");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "確認メールを再送できませんでした。少し時間をおいてお試しください。");
+      setMessage(error instanceof Error ? error.message : "確認メールを再送できませんでした。時間をおいて再度お試しください。");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function sendPasswordReset() {
+    if (!email.trim()) {
+      setMessage("先に登録したメールアドレスを入力してください。");
+      return;
+    }
+    setBusy(true);
+    setMessage("");
+    try {
+      const { error } = await createClient().auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${window.location.origin}/auth/reset-password`,
+      });
+      if (error) throw error;
+      setMessage("パスワード再設定のリクエストを受け付けました。登録メールアドレスをご確認ください。");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "再設定メールを送信できませんでした。時間をおいて再度お試しください。");
     } finally {
       setBusy(false);
     }
@@ -149,7 +169,8 @@ export default function Home() {
           <label>パスワード<input required type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="6文字以上" /></label>
           <button className="button gold full" disabled={busy}>{busy ? "処理中..." : mode === "signup" ? "アカウントを作成" : "ログイン"}</button>
         </form>
-        {mode === "signup" && <button type="button" className="button outline full" disabled={busy || !email.trim()} onClick={resendConfirmation}>確認メールを再送する</button>}
+        <button type="button" className="button outline full" disabled={busy || !email.trim()} onClick={resendConfirmation}>確認メールを再送する</button>
+        {mode === "login" && <button type="button" className="text-button" disabled={busy} onClick={sendPasswordReset}>パスワードを忘れた場合</button>}
         {message && <p className="notice" role="status">{message}</p>}
         <p className="switch">{mode === "signup" ? "すでにアカウントをお持ちですか？" : "アカウントをお持ちでないですか？"} <button className="text-button" onClick={() => { setMode(mode === "signup" ? "login" : "signup"); setMessage(""); }}>{mode === "signup" ? "ログイン" : "新規登録"}</button></p>
       </section>
