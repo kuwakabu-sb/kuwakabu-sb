@@ -59,9 +59,13 @@ create policy "Admins update alerts" on public.admin_alerts for update to authen
 using (((select auth.jwt())->'app_metadata'->>'role') = 'admin')
 with check (((select auth.jwt())->'app_metadata'->>'role') = 'admin');
 
+-- Keep the privileged alert writer in a non-exposed schema.
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+
 -- Flag extreme prices for manual review: >= 500,000 JPY, or >= 5x / <= 1/5
 -- of the median approved price in the same category (when at least 5 comparables exist).
-create or replace function public.flag_unusual_listing_price()
+create or replace function private.flag_unusual_listing_price()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
 declare
@@ -69,6 +73,9 @@ declare
   comparable_count integer;
   reason text;
 begin
+  if (select auth.uid()) is null then
+    raise exception 'Authenticated request required.';
+  end if;
   if new.status <> 'pending_review' then return new; end if;
   if new.price >= 500000 then
     reason := '商品価格が50万円以上です。価格の妥当性を確認してください。';
@@ -95,14 +102,14 @@ $$;
 drop trigger if exists listings_flag_unusual_price on public.listings;
 create trigger listings_flag_unusual_price
 after insert or update of price, category on public.listings
-for each row execute function public.flag_unusual_listing_price();
-revoke execute on function public.flag_unusual_listing_price() from public, anon, authenticated;
+for each row execute function private.flag_unusual_listing_price();
+revoke all on function private.flag_unusual_listing_price() from public, anon, authenticated;
 
 -- Permit owners to edit fields while keeping an approved listing approved.
 -- Sellers may only transition approved -> sold; only admins can approve/reject.
 create or replace function public.guard_listing_owner_update()
-returns trigger language plpgsql security definer set search_path = ''
-as $$
+returns trigger language plpgsql security invoker set search_path = ''
+as $
 begin
   if (select auth.jwt())->'app_metadata'->>'role' = 'admin' then
     return new;
@@ -122,7 +129,7 @@ $$;
 drop trigger if exists listings_guard_owner_update on public.listings;
 create trigger listings_guard_owner_update before update on public.listings
 for each row execute function public.guard_listing_owner_update();
-revoke execute on function public.guard_listing_owner_update() from public, anon, authenticated;
+revoke all on function public.guard_listing_owner_update() from public, anon, authenticated;
 
 drop policy if exists "Owners and admins can update listings" on public.listings;
 create policy "Owners and admins can update listings" on public.listings
