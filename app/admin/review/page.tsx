@@ -9,7 +9,7 @@ type AdminAlert = { id: string; listing_id: string | null; alert_type: string; m
 type ListingReport = { id: string; listing_id: string; reason: string; details: string; status: "open" | "reviewing" | "resolved" | "dismissed"; created_at: string };
 type ReviewItem = {
   id: string; title: string; category: string; species: string | null;
-  price: number | null; description: string; photo_url: string; created_at: string;
+  price: number | null; description: string; photo_url: string; photo_urls?: string[] | null; created_at: string;
   listing_type: "sale" | "trade" | "both"; trade_want: string | null; allow_cash_difference: boolean;
 };
 
@@ -34,7 +34,7 @@ export default function AdminReviewPage() {
         return;
       }
       const { data, error } = await supabase.from("listings")
-        .select("id,title,category,species,price,description,photo_url,created_at,listing_type,trade_want,allow_cash_difference")
+        .select("id,title,category,species,price,description,photo_url,photo_urls,created_at,listing_type,trade_want,allow_cash_difference")
         .eq("status", "pending_review").order("created_at", { ascending: true });
       if (error) throw error;
       setItems((data ?? []) as ReviewItem[]);
@@ -98,7 +98,7 @@ export default function AdminReviewPage() {
     </>}
     {loading ? <p className="muted">読み込み中...</p> : items.length === 0 ? <div className="empty-market"><h2>審査待ちの商品はありません</h2><p>新しい出品申請が届くとここに表示されます。</p></div> :
       <div className="review-list">{items.map(item => <article className="review-card" key={item.id}>
-        <img src={item.photo_url} alt={item.title}/>
+        <div className="review-photos">{(item.photo_urls?.length ? item.photo_urls : [item.photo_url]).map((url,index)=><img src={url} alt={`${item.title} 写真${index+1}`} key={url}/>)}</div>
         <div className="review-content"><p className="eyebrow">{item.category} ・ {item.listing_type === "trade" ? "交換のみ" : item.listing_type === "both" ? "販売・交換" : "販売のみ"} ・ {item.price === null ? "価格なし" : `¥${item.price.toLocaleString("ja-JP")}`}</p><h2>{item.title}</h2>
           {item.species && <p className="muted">{item.species}</p>}{item.trade_want && <p className="form-hint">交換希望：{item.trade_want}{item.allow_cash_difference ? "（差額相談可）" : ""}</p>}<p className="review-description">{item.description}</p>
           <p className="form-hint">申請日：{new Date(item.created_at).toLocaleString("ja-JP")}</p>

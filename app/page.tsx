@@ -9,6 +9,28 @@ import { createClient } from "../client";
 type Mode = "login" | "signup";
 type PreviewListing = { id: string; title: string; category: string; species: string | null; price: number | null; photo_url: string; listing_type: "sale" | "trade" | "both" };
 
+function authErrorMessage(error: unknown, mode: Mode) {
+  const authError = error as { code?: string; message?: string };
+  switch (authError?.code) {
+    case "invalid_credentials":
+      return "メールアドレスまたはパスワードが違います。入力内容を確認してください。メール確認がまだの場合は、確認メールを再送してください。";
+    case "email_not_confirmed":
+      return "メールアドレスの確認がまだ完了していません。確認メールを再送して、メール内のリンクを開いてください。";
+    case "user_already_exists":
+      return "このメールアドレスは登録済みです。ログインするか、確認メールを再送してください。";
+    case "over_email_send_rate_limit":
+      return "メール送信回数の上限に達しました。しばらく時間をおいてから再度お試しください。";
+    case "otp_expired":
+      return "確認リンクの有効期限が切れているか、すでに使用されています。新しい確認メールを再送してください。";
+    case "weak_password":
+      return "パスワードが弱すぎます。別のパスワードを設定してください。";
+    case "email_address_invalid":
+      return "メールアドレスの形式を確認してください。";
+    default:
+      return authError?.message || (mode === "signup" ? "新規登録に失敗しました。入力内容と認証設定を確認してください。" : "ログインに失敗しました。入力内容を確認してください。");
+  }
+}
+
 export default function Home() {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("signup");
@@ -58,10 +80,10 @@ export default function Home() {
       const supabase = createClient();
       if (mode === "signup") {
         const { data, error } = await supabase.auth.signUp({
-          email,
+          email: email.trim(),
           password,
           options: {
-            data: { nickname },
+            data: { nickname: nickname.trim() },
             emailRedirectTo: `${window.location.origin}/auth/callback?next=/mypage`,
           },
         });
@@ -73,14 +95,14 @@ export default function Home() {
         }
         setMessage("登録リクエストを受け付けました。確認メールが届かない場合は、下の「確認メールを再送する」をお試しください。");
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
         router.push("/mypage");
         router.refresh();
         return;
       }
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "処理に失敗しました。設定を確認してください。");
+      setMessage(authErrorMessage(error, mode));
     } finally {
       setBusy(false);
     }
@@ -102,9 +124,29 @@ export default function Home() {
         },
       });
       if (error) throw error;
-      setMessage("確認メールの再送リクエストを受け付けました。メールの到着には時間がかかる場合があります。");
+      setMessage("確認メールの再送を受け付けました。メールが届かない場合は、迷惑メールフォルダも確認してください。");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "確認メールを再送できませんでした。少し時間をおいてお試しください。");
+      setMessage(error instanceof Error ? error.message : "確認メールを再送できませんでした。時間をおいて再度お試しください。");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function sendPasswordReset() {
+    if (!email.trim()) {
+      setMessage("先に登録したメールアドレスを入力してください。");
+      return;
+    }
+    setBusy(true);
+    setMessage("");
+    try {
+      const { error } = await createClient().auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${window.location.origin}/auth/reset-password`,
+      });
+      if (error) throw error;
+      setMessage("パスワード再設定のリクエストを受け付けました。登録メールアドレスをご確認ください。");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "再設定メールを送信できませんでした。時間をおいて再度お試しください。");
     } finally {
       setBusy(false);
     }
@@ -149,7 +191,8 @@ export default function Home() {
           <label>パスワード<input required type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="6文字以上" /></label>
           <button className="button gold full" disabled={busy}>{busy ? "処理中..." : mode === "signup" ? "アカウントを作成" : "ログイン"}</button>
         </form>
-        {mode === "signup" && <button type="button" className="button outline full" disabled={busy || !email.trim()} onClick={resendConfirmation}>確認メールを再送する</button>}
+        <button type="button" className="button outline full" disabled={busy || !email.trim()} onClick={resendConfirmation}>確認メールを再送する</button>
+        {mode === "login" && <button type="button" className="text-button" disabled={busy} onClick={sendPasswordReset}>パスワードを忘れた場合</button>}
         {message && <p className="notice" role="status">{message}</p>}
         <p className="switch">{mode === "signup" ? "すでにアカウントをお持ちですか？" : "アカウントをお持ちでないですか？"} <button className="text-button" onClick={() => { setMode(mode === "signup" ? "login" : "signup"); setMessage(""); }}>{mode === "signup" ? "ログイン" : "新規登録"}</button></p>
       </section>
