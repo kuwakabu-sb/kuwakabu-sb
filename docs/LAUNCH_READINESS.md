@@ -24,7 +24,7 @@
 - 利用規約 `/terms` に売買3%、差額交換3%、差額なし交換0円、送料除外、手動精算、未払い制限を明記。新規登録時の同意バージョンをDBに記録するトリガーを追加し、最新バージョンを送らない新規登録は拒否する。既存会員向けの同意RPCとマイページUIも実装済み。ただし現在の本番DBでは既存会員の同意記録が0件のため、当該会員がマイページで規約を確認して同意する操作は未完了。
 - 実際の3%回収は未完成：PayPay決済/API・Webhook・売上分配・エスクロー・銀行振込連携・支払先登録は未実装。PayPay個人送金で代替してはならない。着払いも配送会社API未接続。手数料台帳は債務記録であり、送金の実行や回収を保証しない。個人間送金の宛先を推測して設定してはならない。
 - 2026-12-11 PayPay準備：購入画面・注文APIに加え、Supabaseの `create_marketplace_order` RPCでも着払い以外を拒否するDBガードを追加。認証ロールからPayPayを直接RPC指定するテストが拒否されることを確認。migration `20261210233250_block_unintegrated_paypay_order_rpc.sql` を本番適用・Git管理し、`docs/PAYPAY_INTEGRATION.md` に記録。実決済コード・APIキー・加盟店契約は未導入。
-- GitHub Actions CI run #332・#333・#337に加え、#344（PayPay DBガード）・#345（説明更新）が成功。#344/#345ともnpm audit、TypeScript lint、Next.js production buildが成功。Vercel側のHobby制限履歴は残るが、現在のアプリ本番デプロイは `READY`。費用が発生するプラン変更・追加サービスは行っていない。
+- GitHub Actions CI run #332・#333・#337・#344・#345・#346・#347・#348が成功。#346〜#348ではnpm audit、TypeScript lint、Next.js production buildが成功。#348で追加したブラウザセキュリティヘッダー設定はCI合格済みだが、本番デプロイは未反映。2026-12-11のVercel APIデプロイ試行は `402 payment_required`（Hobbyの日次APIデプロイ上限100件超過、24時間後に再試行可能）で拒否された。プラン変更・追加費用は発生させていない。
 
 ## 公開前に必ず人が実施すること
 
