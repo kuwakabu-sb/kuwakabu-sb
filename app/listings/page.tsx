@@ -205,7 +205,7 @@ export default function ListingsPage() {
       {loading ? (
         <p className="muted">商品を読み込み中...</p>
       ) : error ? (
-        <p className="notice">{error}</p>
+        <div className="empty-market" role="alert"><p className="notice">{error}</p><p>通信状態を確認して、もう一度お試しください。</p><button className="button outline" type="button" onClick={() => window.location.reload()}>再読み込み</button></div>
       ) : filtered.length === 0 ? (
         <div className="empty-market">
           <div className="empty-icon">✧</div>
