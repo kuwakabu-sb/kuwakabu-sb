@@ -30,6 +30,7 @@ export default function MyPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [busyId, setBusyId] = useState("");
+  const [accountId, setAccountId] = useState("");
   const [email, setEmail] = useState("");
   const [nickname, setNickname] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
@@ -69,6 +70,7 @@ export default function MyPage() {
     if (inquiryError || sentError) {
       setMessage("お問い合わせ機能の設定が未完了です。Supabaseで supabase/marketplace.sql を実行してください。");
     }
+    setAccountId(user.id);
     setEmail(user.email ?? "");
     setNickname(user.user_metadata?.nickname ?? "会員");
     setIsAdmin(user.app_metadata?.role === "admin");
@@ -90,6 +92,31 @@ export default function MyPage() {
     load();
     return () => { active = false; };
   }, [router]);
+  useEffect(() => {
+    if (!accountId) return;
+    const supabase = createClient();
+    const refreshInquiries = async () => {
+      const inquirySelect = "id,listing_id,buyer_id,message,created_at,read_at,seller_reply,replied_at,listings(title)";
+      const [{ data: received, error: receivedError }, { data: sent, error: sentError }] = await Promise.all([
+        supabase.from("listing_inquiries").select(inquirySelect)
+          .eq("seller_id", accountId).order("created_at", { ascending: false }).limit(50),
+        supabase.from("listing_inquiries").select(inquirySelect)
+          .eq("buyer_id", accountId).order("created_at", { ascending: false }).limit(50),
+      ]);
+      if (receivedError || sentError) {
+        setMessage("お問い合わせをリアルタイム更新できませんでした。ページを再読み込みしてください。");
+        return;
+      }
+      setInquiries((received ?? []) as unknown as Inquiry[]);
+      setSentInquiries((sent ?? []) as unknown as Inquiry[]);
+    };
+    const channel = supabase.channel("listing-inquiries-" + accountId)
+      .on("postgres_changes", { event: "*", schema: "public", table: "listing_inquiries" }, () => {
+        void refreshInquiries();
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [accountId]);
 
   async function cancelPending(item: MyListing) {
     if (!window.confirm(`「${item.title}」の出品申請を取り消しますか？`)) return;
