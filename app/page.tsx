@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
 import { createClient } from "../client";
 
@@ -9,6 +10,7 @@ type Mode = "login" | "signup";
 type PreviewListing = { id: string; title: string; category: string; species: string | null; price: number; photo_url: string };
 
 export default function Home() {
+  const router = useRouter();
   const [mode, setMode] = useState<Mode>("signup");
   const [showAuth, setShowAuth] = useState(false);
   const [nickname, setNickname] = useState("");
@@ -46,13 +48,27 @@ export default function Home() {
     try {
       const supabase = createClient();
       if (mode === "signup") {
-        const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { nickname } } });
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: { nickname },
+            emailRedirectTo: `${window.location.origin}/auth/callback?next=/mypage`,
+          },
+        });
         if (error) throw error;
-        setMessage(data.session ? "会員登録が完了しました。" : "確認メールを送信しました。メール内のリンクから登録を完了してください。");
+        if (data.session) {
+          router.push("/mypage");
+          router.refresh();
+          return;
+        }
+        setMessage("確認メールを送信しました。メール内のリンクを開くと登録が完了します。");
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        setMessage("ログインしました。");
+        router.push("/mypage");
+        router.refresh();
+        return;
       }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "処理に失敗しました。設定を確認してください。");
