@@ -36,7 +36,7 @@ alter table public.exchange_requests
   check (status in ('pending','negotiating','failed','not_selected','cancelled','completed'));
 
 drop index if exists public.exchange_requests_one_pending_per_user;
-create unique index exchange_requests_one_open_request_per_user
+create unique index if not exists exchange_requests_one_open_request_per_user
   on public.exchange_requests(listing_id, requester_id)
   where status in ('pending','negotiating');
 create unique index if not exists exchange_requests_one_negotiation_per_listing
@@ -102,6 +102,8 @@ with check (
 
 drop policy if exists "Exchange participants can read chat" on public.exchange_messages;
 drop policy if exists "Exchange participants can send chat" on public.exchange_messages;
+drop policy if exists "Selected exchange participants can read chat" on public.exchange_messages;
+drop policy if exists "Only negotiating participants can send chat" on public.exchange_messages;
 create policy "Selected exchange participants can read chat"
 on public.exchange_messages for select to authenticated
 using (
