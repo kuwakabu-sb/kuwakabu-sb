@@ -10,6 +10,11 @@ type MyListing = {
   status: "pending_review" | "approved" | "rejected" | "sold"; created_at: string;
 };
 type Favorite = { listing_id: string; listings: { title: string; price: number; photo_url: string } | null };
+type ExchangeRequest = {
+  id: string; listing_id: string; requester_id: string; owner_id: string;
+  offer_description: string; cash_from_requester: number; status: "pending" | "accepted" | "rejected" | "cancelled" | "completed";
+  created_at: string; listings: { title: string } | null;
+};
 type Inquiry = {
   id: string; listing_id: string; buyer_id: string; message: string;
   created_at: string; read_at: string | null; seller_reply: string | null; replied_at: string | null;
@@ -32,6 +37,8 @@ export default function MyPage() {
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
   const [sentInquiries, setSentInquiries] = useState<Inquiry[]>([]);
   const [favorites, setFavorites] = useState<Favorite[]>([]);
+  const [receivedExchanges, setReceivedExchanges] = useState<ExchangeRequest[]>([]);
+  const [sentExchanges, setSentExchanges] = useState<ExchangeRequest[]>([]);
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
 
@@ -53,6 +60,12 @@ export default function MyPage() {
     const { data: favoriteData, error: favoriteError } = await supabase.from("listing_favorites")
       .select("listing_id,listings(title,price,photo_url)").eq("user_id", user.id).order("created_at", { ascending: false });
     if (favoriteError) setMessage("お気に入り機能を使うには supabase/features.sql の実行が必要です。");
+    const exchangeSelect = "id,listing_id,requester_id,owner_id,offer_description,cash_from_requester,status,created_at,listings(title)";
+    const [{ data: receivedExchangeData, error: receivedExchangeError }, { data: sentExchangeData, error: sentExchangeError }] = await Promise.all([
+      supabase.from("exchange_requests").select(exchangeSelect).eq("owner_id", user.id).order("created_at", { ascending: false }).limit(50),
+      supabase.from("exchange_requests").select(exchangeSelect).eq("requester_id", user.id).order("created_at", { ascending: false }).limit(50),
+    ]);
+    if (receivedExchangeError || sentExchangeError) setMessage("交換機能のデータベース設定が未完了です。");
     if (inquiryError || sentError) {
       setMessage("お問い合わせ機能の設定が未完了です。Supabaseで supabase/marketplace.sql を実行してください。");
     }
@@ -63,6 +76,8 @@ export default function MyPage() {
     setInquiries((inquiryData ?? []) as unknown as Inquiry[]);
     setSentInquiries((sentData ?? []) as unknown as Inquiry[]);
     setFavorites((favoriteData ?? []) as unknown as Favorite[]);
+    setReceivedExchanges((receivedExchangeData ?? []) as unknown as ExchangeRequest[]);
+    setSentExchanges((sentExchangeData ?? []) as unknown as ExchangeRequest[]);
   }
 
   useEffect(() => {
@@ -133,6 +148,17 @@ export default function MyPage() {
     finally { setBusyId(""); }
   }
 
+  async function respondToExchange(item: ExchangeRequest, status: "accepted" | "rejected") {
+    if (!window.confirm(status === "accepted" ? "この交換申請を承認しますか？発送方法や日程は当事者同士で確認してください。" : "この交換申請を辞退しますか？")) return;
+    setBusyId(item.id); setMessage("");
+    try {
+      const { error } = await createClient().from("exchange_requests").update({ status }).eq("id", item.id).eq("status", "pending");
+      if (error) throw error;
+      setReceivedExchanges(current => current.map(entry => entry.id === item.id ? { ...entry, status } : entry));
+      setMessage(status === "accepted" ? "交換申請を承認しました。" : "交換申請を辞退しました。");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "更新できませんでした。"); }
+    finally { setBusyId(""); }
+  }
   async function signOut() {
     setBusy(true); setMessage("");
     try {
@@ -201,6 +227,21 @@ export default function MyPage() {
               <p>{item.message}</p>
               {item.seller_reply ? <div className="seller-reply"><b>出品者からの返信</b><p>{item.seller_reply}</p><small className="muted">{item.replied_at ? new Date(item.replied_at).toLocaleString("ja-JP") : ""}</small></div> : <p className="muted">出品者からの返信をお待ちください。</p>}
             </article>)}</div>}
+        </section>
+        <section className="inbox-section">
+          <div className="section-heading"><div><p className="eyebrow">EXCHANGE INBOX</p><h2>届いた交換申請</h2></div><span className="muted">{receivedExchanges.filter(item => item.status === "pending").length} 件未対応</span></div>
+          {receivedExchanges.length === 0 ? <div className="empty-market"><p>交換申請はまだありません。</p></div> : <div className="inquiry-list">{receivedExchanges.map(item => <article className="inquiry-card" key={item.id}>
+            <div className="inquiry-meta"><b>{item.listings?.title ?? "出品商品"}</b><span className="muted">{item.status === "pending" ? "返答待ち" : item.status === "accepted" ? "承認済み" : item.status === "rejected" ? "辞退" : item.status === "cancelled" ? "申請取消" : "完了"}</span></div>
+            <p>{item.offer_description}</p><p className="muted">申請者からの差額：¥{item.cash_from_requester.toLocaleString("ja-JP")}</p>
+            {item.status === "pending" && <div className="actions"><button className="button gold" disabled={!!busyId} onClick={() => respondToExchange(item, "accepted")}>交換を承認</button><button className="button outline" disabled={!!busyId} onClick={() => respondToExchange(item, "rejected")}>辞退する</button></div>}
+          </article>)}</div>}
+        </section>
+        <section className="inbox-section">
+          <div className="section-heading"><div><p className="eyebrow">MY EXCHANGE REQUESTS</p><h2>自分が申し込んだ交換</h2></div><span className="muted">{sentExchanges.length} 件</span></div>
+          {sentExchanges.length === 0 ? <div className="empty-market"><p>申し込んだ交換はありません。</p></div> : <div className="inquiry-list">{sentExchanges.map(item => <article className="inquiry-card" key={item.id}>
+            <div className="inquiry-meta"><b>{item.listings?.title ?? "交換希望商品"}</b><span className="muted">{item.status === "pending" ? "返答待ち" : item.status === "accepted" ? "承認済み" : item.status === "rejected" ? "辞退" : item.status === "cancelled" ? "申請取消" : "完了"}</span></div>
+            <p>{item.offer_description}</p><p className="muted">追加差額：¥{item.cash_from_requester.toLocaleString("ja-JP")}</p>
+          </article>)}</div>}
         </section>
       </>}
       {message && <p className="notice" role="status">{message}</p>}
