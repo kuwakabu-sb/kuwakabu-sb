@@ -86,6 +86,30 @@ export default function Home() {
     }
   }
 
+  async function resendConfirmation() {
+    if (!email.trim()) {
+      setMessage("先にメールアドレスを入力してください。");
+      return;
+    }
+    setBusy(true);
+    setMessage("");
+    try {
+      const { error } = await createClient().auth.resend({
+        type: "signup",
+        email: email.trim(),
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=/mypage`,
+        },
+      });
+      if (error) throw error;
+      setMessage("確認メールを再送しました。受信箱をご確認ください。");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "確認メールを再送できませんでした。少し時間をおいてお試しください。");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const categories = ["すべて", "クワガタ", "カブトムシ", "幼虫", "用品"];
 
   return (
@@ -125,6 +149,7 @@ export default function Home() {
           <label>パスワード<input required type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="6文字以上" /></label>
           <button className="button gold full" disabled={busy}>{busy ? "処理中..." : mode === "signup" ? "アカウントを作成" : "ログイン"}</button>
         </form>
+        {mode === "signup" && <button type="button" className="button outline full" disabled={busy || !email.trim()} onClick={resendConfirmation}>確認メールを再送する</button>}
         {message && <p className="notice" role="status">{message}</p>}
         <p className="switch">{mode === "signup" ? "すでにアカウントをお持ちですか？" : "アカウントをお持ちでないですか？"} <button className="text-button" onClick={() => { setMode(mode === "signup" ? "login" : "signup"); setMessage(""); }}>{mode === "signup" ? "ログイン" : "新規登録"}</button></p>
       </section>
