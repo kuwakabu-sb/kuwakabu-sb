@@ -26,6 +26,8 @@ export default function ListingDetailPage() {
   const [reportDetails, setReportDetails] = useState("");
   const [reportMessage, setReportMessage] = useState("");
   const [exchangeOffer, setExchangeOffer] = useState("");
+  const [myExchangeListings, setMyExchangeListings] = useState<{id:string;title:string;photo_url:string}[]>([]);
+  const [offeredListingId, setOfferedListingId] = useState("");
   const [exchangeCash, setExchangeCash] = useState("0");
   const [exchangeMessage, setExchangeMessage] = useState("");
   const [exchangeBusy, setExchangeBusy] = useState(false);
@@ -46,6 +48,8 @@ export default function ListingDetailPage() {
           setItem(data as Listing);
           setUserId(user?.id ?? "");
           if (user) {
+            const { data: ownExchangeItems } = await supabase.from("listings").select("id,title,photo_url").eq("seller_id", user.id).eq("status", "approved").order("created_at", { ascending: false });
+            if (active) setMyExchangeListings((ownExchangeItems ?? []) as {id:string;title:string;photo_url:string}[]);
             const { data: saved } = await supabase.from("listing_favorites").select("listing_id").eq("user_id", user.id).eq("listing_id", params.id).maybeSingle();
             if (active) setFavorite(!!saved);
           }
@@ -88,10 +92,10 @@ export default function ListingDetailPage() {
       if (!item || user.id === item.seller_id) throw new Error("自分の出品には交換申請できません。");
       const cash = Number(exchangeCash || "0");
       if (!Number.isInteger(cash) || cash < 0 || cash > 99999999) throw new Error("差額は0〜99,999,999円で入力してください。");
-      const { error } = await supabase.from("exchange_requests").insert({ listing_id: item.id, owner_id: item.seller_id, requester_id: user.id, offer_description: exchangeOffer.trim(), cash_from_requester: cash, status: "pending" });
+      const { error } = await supabase.from("exchange_requests").insert({ listing_id: item.id, offered_listing_id: offeredListingId || null, owner_id: item.seller_id, requester_id: user.id, offer_description: exchangeOffer.trim(), cash_from_requester: cash, status: "pending" });
       if (error) { if (error.code === "23505") throw new Error("この出品には交換申請済みです。"); throw error; }
       setExchangeOffer(""); setExchangeCash("0");
-      setExchangeMessage("交換申請を送信しました。出品者からの返答をお待ちください。");
+      setExchangeMessage("交換申請を送信しました。交換ページから相手と連絡できます。");
     } catch (e) { setExchangeMessage(e instanceof Error ? e.message : "交換申請を送信できませんでした。"); }
     finally { setExchangeBusy(false); }
   }
@@ -145,9 +149,11 @@ export default function ListingDetailPage() {
               {item.allow_cash_difference && <p className="form-hint">差額の現金調整も相談可能です。</p>}
               {userId !== item.seller_id && <form className="listing-form inquiry-form" onSubmit={sendExchangeRequest}>
                 <h3>この商品に交換を申し込む</h3>
-                <label>交換に出す生体・用品の内容<textarea required minLength={5} maxLength={1500} rows={4} value={exchangeOffer} onChange={e=>setExchangeOffer(e.target.value)} placeholder="種類、サイズ、産地、羽化日、状態などを入力してください。"/></label>
+                <label>自分が交換に出す商品<select required value={offeredListingId} onChange={e=>setOfferedListingId(e.target.value)}><option value="">交換に出す自分の出品を選択</option>{myExchangeListings.map(own=><option key={own.id} value={own.id}>{own.title}</option>)}</select></label>
+                {myExchangeListings.length===0&&<p className="form-hint">交換申請には、先に自分の商品を出品して審査承認を受けてください。</p>}
+                <label>交換する商品の補足<textarea required minLength={5} maxLength={1500} rows={4} value={exchangeOffer} onChange={e=>setExchangeOffer(e.target.value)} placeholder="種類、サイズ、産地、羽化日、状態などを入力してください。"/></label>
                 {item.allow_cash_difference && <label>こちらから追加で支払う差額（円）<input type="number" min="0" max="99999999" step="1" value={exchangeCash} onChange={e=>setExchangeCash(e.target.value)}/></label>}
-                <button className="button gold full" disabled={exchangeBusy}>{exchangeBusy ? "申請中..." : "交換を申し込む"}</button>
+                <button className="button gold full" disabled={exchangeBusy||myExchangeListings.length===0||!offeredListingId}>{exchangeBusy ? "申請中..." : "交換を申し込む"}</button>
               </form>}{exchangeMessage && <p className="notice" role="status">{exchangeMessage}</p>}
             </section>}
             <h3>商品説明</h3>
