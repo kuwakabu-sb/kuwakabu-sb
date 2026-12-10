@@ -11,7 +11,7 @@ type MyListing = {
 };
 type Inquiry = {
   id: string; listing_id: string; buyer_id: string; message: string;
-  created_at: string; read_at: string | null;
+  created_at: string; read_at: string | null; seller_reply: string | null; replied_at: string | null;
   listings: { title: string } | null;
 };
 
@@ -29,6 +29,8 @@ export default function MyPage() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [items, setItems] = useState<MyListing[]>([]);
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
+  const [sentInquiries, setSentInquiries] = useState<Inquiry[]>([]);
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
 
   async function loadAccount() {
@@ -36,20 +38,25 @@ export default function MyPage() {
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError) throw authError;
     if (!user) { router.replace("/"); return; }
-    const [{ data, error }, { data: inquiryData, error: inquiryError }] = await Promise.all([
+    const inquirySelect = "id,listing_id,buyer_id,message,created_at,read_at,seller_reply,replied_at,listings(title)";
+    const [{ data, error }, { data: inquiryData, error: inquiryError }, { data: sentData, error: sentError }] = await Promise.all([
       supabase.from("listings").select("id,title,category,price,status,created_at")
         .eq("seller_id", user.id).order("created_at", { ascending: false }),
-      supabase.from("listing_inquiries")
-        .select("id,listing_id,buyer_id,message,created_at,read_at,listings(title)")
+      supabase.from("listing_inquiries").select(inquirySelect)
         .eq("seller_id", user.id).order("created_at", { ascending: false }).limit(50),
+      supabase.from("listing_inquiries").select(inquirySelect)
+        .eq("buyer_id", user.id).order("created_at", { ascending: false }).limit(50),
     ]);
     if (error) throw error;
-    if (inquiryError) setMessage("お問い合わせ受信箱の設定が未完了です。Supabaseで supabase/marketplace.sql を実行してください。");
+    if (inquiryError || sentError) {
+      setMessage("お問い合わせ機能の設定が未完了です。Supabaseで supabase/marketplace.sql を実行してください。");
+    }
     setEmail(user.email ?? "");
     setNickname(user.user_metadata?.nickname ?? "会員");
     setIsAdmin(user.app_metadata?.role === "admin");
     setItems((data ?? []) as MyListing[]);
     setInquiries((inquiryData ?? []) as unknown as Inquiry[]);
+    setSentInquiries((sentData ?? []) as unknown as Inquiry[]);
   }
 
   useEffect(() => {
@@ -100,6 +107,26 @@ export default function MyPage() {
     } catch (error) { setMessage(error instanceof Error ? error.message : "既読にできませんでした。"); }
   }
 
+  async function sendReply(item: Inquiry) {
+    const reply = (replyDrafts[item.id] ?? item.seller_reply ?? "").trim();
+    if (reply.length < 1 || reply.length > 2000) {
+      setMessage("返信は1〜2000文字で入力してください。");
+      return;
+    }
+    setBusyId(item.id); setMessage("");
+    try {
+      const now = new Date().toISOString();
+      const { error } = await createClient().from("listing_inquiries")
+        .update({ seller_reply: reply, replied_at: now, read_at: item.read_at ?? now })
+        .eq("id", item.id);
+      if (error) throw error;
+      setInquiries(current => current.map(entry => entry.id === item.id
+        ? { ...entry, seller_reply: reply, replied_at: now, read_at: entry.read_at ?? now } : entry));
+      setMessage("返信を送信しました。");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "返信できませんでした。"); }
+    finally { setBusyId(""); }
+  }
+
   async function signOut() {
     setBusy(true); setMessage("");
     try {
@@ -137,12 +164,25 @@ export default function MyPage() {
             </article>)}</div>}
         </section>
         <section className="inbox-section">
-          <div className="section-heading"><div><p className="eyebrow">INQUIRIES</p><h2>購入希望・お問い合わせ</h2></div><span className="muted">{inquiries.filter(item => !item.read_at).length} 件未読</span></div>
+          <div className="section-heading"><div><p className="eyebrow">INBOX</p><h2>届いたお問い合わせ</h2></div><span className="muted">{inquiries.filter(item => !item.read_at).length} 件未読</span></div>
           {inquiries.length === 0 ? <div className="empty-market"><p>お問い合わせはまだありません。</p></div> :
             <div className="inquiry-list">{inquiries.map(item => <article className={item.read_at ? "inquiry-card read" : "inquiry-card unread"} key={item.id}>
               <div className="inquiry-meta"><b>{item.listings?.title ?? "出品商品"}</b><span className="muted">{new Date(item.created_at).toLocaleString("ja-JP")}</span></div>
               <p>{item.message}</p><small className="muted">送信者ID：{item.buyer_id.slice(0, 8)}…</small>
-              {!item.read_at && <button className="button outline" onClick={() => markRead(item)}>既読にする</button>}
+              <label className="reply-label">出品者からの返信<textarea rows={3} maxLength={2000} value={replyDrafts[item.id] ?? item.seller_reply ?? ""} onChange={e => setReplyDrafts(current => ({ ...current, [item.id]: e.target.value }))} placeholder="質問への回答を入力" /></label>
+              <div className="actions">
+                {!item.read_at && <button className="button outline" onClick={() => markRead(item)}>既読にする</button>}
+                <button className="button gold" disabled={busyId === item.id} onClick={() => sendReply(item)}>{busyId === item.id ? "送信中..." : item.seller_reply ? "返信を更新" : "返信を送信"}</button>
+              </div>
+            </article>)}</div>}
+        </section>
+        <section className="inbox-section">
+          <div className="section-heading"><div><p className="eyebrow">SENT MESSAGES</p><h2>自分から送ったお問い合わせ</h2></div><span className="muted">{sentInquiries.length} 件</span></div>
+          {sentInquiries.length === 0 ? <div className="empty-market"><p>送信したお問い合わせはありません。</p></div> :
+            <div className="inquiry-list">{sentInquiries.map(item => <article className="inquiry-card" key={item.id}>
+              <div className="inquiry-meta"><b>{item.listings?.title ?? "出品商品"}</b><span className="muted">{new Date(item.created_at).toLocaleString("ja-JP")}</span></div>
+              <p>{item.message}</p>
+              {item.seller_reply ? <div className="seller-reply"><b>出品者からの返信</b><p>{item.seller_reply}</p><small className="muted">{item.replied_at ? new Date(item.replied_at).toLocaleString("ja-JP") : ""}</small></div> : <p className="muted">出品者からの返信をお待ちください。</p>}
             </article>)}</div>}
         </section>
       </>}
