@@ -1,5 +1,21 @@
 -- Follow-up migration for the exchange waiting room.
 -- The initial exchange tables are created by supabase/exchange.sql.
+alter table public.exchange_requests
+  add column if not exists offered_listing_id uuid;
+
+create table if not exists public.exchange_messages (
+  id uuid primary key default gen_random_uuid(),
+  exchange_request_id uuid not null references public.exchange_requests(id) on delete cascade,
+  sender_id uuid not null references auth.users(id) on delete cascade,
+  message text not null check (char_length(message) between 1 and 2000),
+  created_at timestamptz not null default now()
+);
+alter table public.exchange_messages enable row level security;
+revoke all on public.exchange_messages from anon, authenticated;
+grant select, insert on public.exchange_messages to authenticated;
+create index if not exists exchange_messages_request_created_idx
+  on public.exchange_messages(exchange_request_id, created_at);
+
 
 alter table public.exchange_requests
   drop constraint if exists exchange_requests_status_check;
