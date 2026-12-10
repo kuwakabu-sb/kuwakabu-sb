@@ -349,7 +349,7 @@ export default function MyPage() {
                 <input id={"fee-payment-reference-" + fee.id} value={feePaymentReferences[fee.id] ?? ""} onChange={event => setFeePaymentReferences(current => ({ ...current, [fee.id]: event.target.value }))} maxLength={120} placeholder="送金後に確認できる番号など" />
                 <p className="form-hint">運営から支払先・方法が正式に案内され、実際に送金した後だけ報告してください。支払先が未確認なら送金しないでください。</p>
                 <button className="button gold" disabled={feeReportBusy !== null || (feePaymentReferences[fee.id] ?? "").trim().length < 3} onClick={() => void reportFeePayment(fee.id)}>{feeReportBusy === fee.id ? "送信中..." : "送金済みとして報告"}</button>
-              </div>
+              </div>}
             </article>)}</div>
           </>}
         </section>
