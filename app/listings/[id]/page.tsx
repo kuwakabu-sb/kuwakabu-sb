@@ -20,6 +20,10 @@ export default function ListingDetailPage() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [favorite, setFavorite] = useState(false);
+  const [reportReason, setReportReason] = useState("商品説明・写真の問題");
+  const [reportDetails, setReportDetails] = useState("");
+  const [reportMessage, setReportMessage] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -36,6 +40,10 @@ export default function ListingDetailPage() {
         if (active) {
           setItem(data as Listing);
           setUserId(user?.id ?? "");
+          if (user) {
+            const { data: saved } = await supabase.from("listing_favorites").select("listing_id").eq("user_id", user.id).eq("listing_id", params.id).maybeSingle();
+            if (active) setFavorite(!!saved);
+          }
         }
       } catch (e) {
         if (active) setError(e instanceof Error ? e.message : "商品を表示できません。");
@@ -46,6 +54,24 @@ export default function ListingDetailPage() {
     load();
     return () => { active = false; };
   }, [params.id]);
+
+  async function toggleFavorite() {
+    if (!userId) { setReportMessage("お気に入り登録にはログインが必要です。"); return; }
+    const supabase = createClient();
+    const result = favorite
+      ? await supabase.from("listing_favorites").delete().eq("user_id", userId).eq("listing_id", params.id)
+      : await supabase.from("listing_favorites").insert({ user_id: userId, listing_id: params.id });
+    if (result.error) { setReportMessage(result.error.message); return; }
+    setFavorite(!favorite);
+  }
+
+  async function sendReport(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!userId) { setReportMessage("通報にはログインが必要です。"); return; }
+    const { error } = await createClient().from("listing_reports").insert({ listing_id: params.id, reporter_id: userId, reason: reportReason, details: reportDetails.trim() });
+    setReportMessage(error ? (error.code === "23505" ? "この商品はすでに通報済みです。" : error.message) : "通報を受け付けました。管理者が確認します。");
+    if (!error) setReportDetails("");
+  }
 
   async function sendInquiry(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -89,6 +115,7 @@ export default function ListingDetailPage() {
             <h1>{item.title}</h1>
             {item.species && <p className="muted">{item.species}</p>}
             <p className="detail-price">¥{item.price.toLocaleString("ja-JP")}</p>
+            <div className="actions"><button className="button outline" onClick={toggleFavorite}>{favorite ? "♥ お気に入り済み" : "♡ お気に入りに追加"}</button>{userId && userId !== item.seller_id && <Link className="button outline" href={`/listings/${item.id}/edit`}>編集</Link>}</div>
             <h3>商品説明</h3>
             <p className="detail-description">{item.description}</p>
             <section className="inquiry-panel">
@@ -107,6 +134,7 @@ export default function ListingDetailPage() {
                 </form>
                 {message && <p className="notice" role="status">{message}</p>}
               </section>}
+            {userId !== item.seller_id && <section className="inquiry-panel"><h2>この商品を通報する</h2><form className="listing-form inquiry-form" onSubmit={sendReport}><label>通報理由<select value={reportReason} onChange={e => setReportReason(e.target.value)}><option>禁止商品・法令違反の疑い</option><option>商品説明・写真の問題</option><option>価格・取引条件の問題</option><option>詐欺・迷惑行為</option><option>その他</option></select></label><label>詳細<textarea required minLength={5} maxLength={1500} rows={4} value={reportDetails} onChange={e => setReportDetails(e.target.value)} placeholder="問題の内容を具体的に入力してください。" /></label><button className="button outline">通報を送信</button></form>{reportMessage && <p className="notice" role="status">{reportMessage}</p>}</section>}
             <Link className="button outline" href="/listings">商品一覧へ戻る</Link>
           </div>
         </article>}
