@@ -28,6 +28,11 @@ export default function NewListingPage() {
     let listingInsertAttempted = false;
     let attemptedListingId = "";
     try {
+      const trimmedTitle = title.trim();
+      const trimmedDescription = description.trim();
+      if (trimmedTitle.length < 1 || trimmedTitle.length > 100) throw new Error("商品名は1〜100文字で入力してください。");
+      if (trimmedDescription.length < 10 || trimmedDescription.length > 3000) throw new Error("商品説明は空白を除いて10〜3000文字で入力してください。");
+      if (listingType !== "sale" && (tradeWant.trim().length < 5 || tradeWant.trim().length > 1000)) throw new Error("交換希望条件は空白を除いて5〜1000文字で入力してください。");
       if (photos.length === 0) throw new Error("商品写真を1枚以上選択してください。");
       if (photos.length > 5) throw new Error("写真は最大5枚までです。");
       if (listingType !== "sale" && tradeWant.trim().length < 5) throw new Error("交換希望条件を5文字以上で入力してください。");

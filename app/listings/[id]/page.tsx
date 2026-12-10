@@ -82,6 +82,7 @@ export default function ListingDetailPage() {
   async function sendReport(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!userId) { setReportMessage("通報にはログインが必要です。"); return; }
+    if (reportDetails.trim().length < 5 || reportDetails.trim().length > 1500) { setReportMessage("通報の詳細は空白を除いて5〜1500文字で入力してください。"); return; }
     const { error } = await createClient().from("listing_reports").insert({ listing_id: params.id, reporter_id: userId, reason: reportReason, details: reportDetails.trim() });
     setReportMessage(error ? (error.code === "23505" ? "この商品はすでに通報済みです。" : error.message) : "通報を受け付けました。管理者が確認します。");
     if (!error) setReportDetails("");
@@ -96,6 +97,7 @@ export default function ListingDetailPage() {
       if (!user) throw new Error("交換申請にはログインが必要です。");
       if (!item || user.id === item.seller_id) throw new Error("自分の出品には交換申請できません。");
       if (!offeredListingId) throw new Error("交換に出す自分の商品を選んでください。");
+      if (exchangeOffer.trim().length < 5 || exchangeOffer.trim().length > 1500) throw new Error("交換する商品の補足は空白を除いて5〜1500文字で入力してください。");
       const cash = Number(exchangeCash || "0");
       if (!Number.isInteger(cash) || cash < 0 || cash > 99999999) throw new Error("差額は0〜99,999,999円で入力してください。");
       const { error } = await supabase.from("exchange_requests").insert({ listing_id: item.id, offered_listing_id: offeredListingId || null, owner_id: item.seller_id, requester_id: user.id, offer_description: exchangeOffer.trim(), cash_from_requester: exchangeCashDirection === "requester" ? cash : 0, cash_from_owner: exchangeCashDirection === "owner" ? cash : 0, status: "pending" });
@@ -116,6 +118,7 @@ export default function ListingDetailPage() {
       if (authError) throw authError;
       if (!user) throw new Error("お問い合わせにはログインが必要です。");
       if (user.id === item.seller_id) throw new Error("自分の出品にはお問い合わせできません。");
+      if (inquiry.trim().length < 5 || inquiry.trim().length > 2000) throw new Error("お問い合わせは空白を除いて5〜2000文字で入力してください。");
       const { error: insertError } = await supabase.from("listing_inquiries").insert({
         listing_id: item.id,
         buyer_id: user.id,
