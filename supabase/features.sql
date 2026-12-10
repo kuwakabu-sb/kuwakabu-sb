@@ -109,7 +109,7 @@ revoke all on function private.flag_unusual_listing_price() from public, anon, a
 -- Sellers may only transition approved -> sold; only admins can approve/reject.
 create or replace function public.guard_listing_owner_update()
 returns trigger language plpgsql security invoker set search_path = ''
-as $
+as $$
 begin
   if (select auth.jwt())->'app_metadata'->>'role' = 'admin' then
     return new;
