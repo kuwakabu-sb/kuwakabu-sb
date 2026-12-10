@@ -36,7 +36,7 @@ export default function NewListingPage() {
       if (photos.length === 0) throw new Error("商品写真を1枚以上選択してください。");
       if (photos.length > 5) throw new Error("写真は最大5枚までです。");
       if (listingType !== "sale" && tradeWant.trim().length < 5) throw new Error("交換希望条件を5文字以上で入力してください。");
-      if (listingType !== "trade" && (!price || Number(price) < 1)) throw new Error("販売価格を入力してください。");
+      if (listingType !== "trade") { const amount = Number(price); if (!price || !Number.isInteger(amount) || amount < 1 || amount > 99999999) throw new Error("販売価格は1〜99,999,999円の整数で入力してください。"); }
       if (photos.some(file => !["image/jpeg","image/png","image/webp"].includes(file.type))) throw new Error("写真はJPEG・PNG・WebP形式にしてください。");
       if (photos.some(file => file.size > 5*1024*1024)) throw new Error("写真1枚につき5MB以下にしてください。");
       const supabase=createClient();
