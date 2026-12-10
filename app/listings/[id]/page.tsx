@@ -155,17 +155,19 @@ export default function ListingDetailPage() {
             <div className="actions"><button className="button outline" onClick={toggleFavorite}>{favorite ? "♥ お気に入り済み" : "♡ お気に入りに追加"}</button>{userId && userId === item.seller_id && <Link className="button outline" href={`/listings/${item.id}/edit`}>編集</Link>}</div>
             {item.listing_type !== "sale" && <section className="inquiry-panel">
               <h2>交換希望条件</h2><p className="detail-description">{item.trade_want}</p>
+              <p className="form-hint">現在の交換希望者：{exchangeCount}人</p>
               {item.allow_cash_difference && <p className="form-hint">差額の現金調整も相談可能です。差額が発生する場合、運営手数料は差額の3％です。</p>}
               <p className="form-hint">商品同士だけの交換は運営手数料0円。送料は原則としてお互いが自分の発送分を負担します。</p>
               {userId === item.seller_id && <div className="inquiry-panel"><h3>交換希望者</h3><p className="muted">現在 {exchangeCount} 人が交換を希望しています。</p><Link className="button gold" href={`/exchange/${item.id}/applicants`}>希望者を比較して選ぶ</Link></div>}
-              {userId !== item.seller_id && <form className="listing-form inquiry-form" onSubmit={sendExchangeRequest}>
-                <h3>この商品に交換を申し込む</h3>
-                <label>自分が交換に出す商品<select required value={offeredListingId} onChange={e=>setOfferedListingId(e.target.value)}><option value="">交換に出す自分の出品を選択</option>{myExchangeListings.map(own=><option key={own.id} value={own.id}>{own.title}</option>)}</select></label>
-                {myExchangeListings.length===0&&<p className="form-hint">交換申請には、先に自分の商品を出品して審査承認を受けてください。</p>}
-                <label>交換する商品の補足<textarea required minLength={5} maxLength={1500} rows={4} value={exchangeOffer} onChange={e=>setExchangeOffer(e.target.value)} placeholder="種類、サイズ、産地、羽化日、状態などを入力してください。"/></label>
-                {item.allow_cash_difference && <><label>差額を追加で支払う人<select value={exchangeCashDirection} onChange={e=>setExchangeCashDirection(e.target.value as "requester" | "owner")}><option value="requester">自分（交換希望者）から出品者へ</option><option value="owner">出品者から自分へ</option></select></label><label>現金差額（円）<input type="number" min="0" max="99999999" step="1" value={exchangeCash} onChange={e=>setExchangeCash(e.target.value)}/></label></>}
-                <button className="button gold full" disabled={exchangeBusy||myExchangeListings.length===0||!offeredListingId}>{exchangeBusy ? "申請中..." : "交換を申し込む"}</button>
-              </form>}{exchangeMessage && <p className="notice" role="status">{exchangeMessage}</p>}
+              {userId !== item.seller_id && (!userId ? <div className="inquiry-panel"><p>交換申請にはログインが必要です。</p><Link className="button gold" href="/">トップページでログイン</Link></div> :
+                myExchangeListings.length === 0 ? <p className="form-hint">交換申請には、先に自分の商品を出品して審査承認を受けてください。</p> :
+                <form className="listing-form inquiry-form" onSubmit={sendExchangeRequest}>
+                  <h3>この商品に交換を申し込む</h3>
+                  <label>自分が交換に出す商品<select required value={offeredListingId} onChange={e=>setOfferedListingId(e.target.value)}><option value="">交換に出す自分の出品を選択</option>{myExchangeListings.map(own=><option key={own.id} value={own.id}>{own.title}</option>)}</select></label>
+                  <label>交換する商品の補足<textarea required minLength={5} maxLength={1500} rows={4} value={exchangeOffer} onChange={e=>setExchangeOffer(e.target.value)} placeholder="種類、サイズ、産地、羽化日、状態などを入力してください。"/></label>
+                  {item.allow_cash_difference && <><label>差額を追加で支払う人<select value={exchangeCashDirection} onChange={e=>setExchangeCashDirection(e.target.value as "requester" | "owner")}><option value="requester">自分（交換希望者）から出品者へ</option><option value="owner">出品者から自分へ</option></select></label><label>現金差額（円）<input type="number" min="0" max="99999999" step="1" value={exchangeCash} onChange={e=>setExchangeCash(e.target.value)}/></label></>}
+                  <button className="button gold full" disabled={exchangeBusy||!offeredListingId}>{exchangeBusy ? "申請中..." : "交換を申し込む"}</button>
+                </form>)}{exchangeMessage && <p className="notice" role="status">{exchangeMessage}</p>}
             </section>}
             <h3>商品説明</h3>
             <p className="detail-description">{item.description}</p>
