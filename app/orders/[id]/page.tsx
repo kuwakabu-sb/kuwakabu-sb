@@ -1,0 +1,94 @@
+"use client";
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { createClient } from "../../../client";
+
+type Order = {
+  id: string; listing_id: string; buyer_id: string; seller_id: string;
+  listing_title_snapshot: string; item_price: number; shipping_amount: number;
+  shipping_payer: "buyer" | "seller" | "to_be_agreed";
+  payment_method: "paypay" | "cod"; payment_status: string; order_status: string;
+  shipping_carrier: string | null; tracking_number: string | null;
+  buyer_note: string | null; seller_note: string | null; created_at: string;
+};
+
+const orderLabels: Record<string, string> = {
+  pending_seller_acceptance: "出品者の承認待ち", accepted: "出品者が承認しました",
+  shipped: "発送済み", completed: "取引完了", cancelled: "キャンセル",
+  rejected: "出品者が辞退", disputed: "確認が必要",
+};
+const paymentLabels: Record<string, string> = {
+  pending: "支払い方法の接続待ち", buyer_reported: "購入者から支払い報告あり",
+  confirmed: "支払い確認済み", cod_pending: "着払いの配達・集金待ち",
+  cod_collected: "着払いの集金確認済み", refunded: "返金済み",
+};
+
+export default function OrderDetailPage() {
+  const params = useParams<{ id: string }>();
+  const [order, setOrder] = useState<Order | null>(null);
+  const [userId, setUserId] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      try {
+        const supabase = createClient();
+        const [{ data: { user }, error: authError }, { data, error: orderError }] = await Promise.all([
+          supabase.auth.getUser(),
+          supabase.from("marketplace_orders")
+            .select("id,listing_id,buyer_id,seller_id,listing_title_snapshot,item_price,shipping_amount,shipping_payer,payment_method,payment_status,order_status,shipping_carrier,tracking_number,buyer_note,seller_note,created_at")
+            .eq("id", params.id).single(),
+        ]);
+        if (authError) throw authError;
+        if (!user) throw new Error("注文の確認にはログインが必要です。");
+        if (orderError) throw orderError;
+        if (data.buyer_id !== user.id && data.seller_id !== user.id) throw new Error("この注文を確認する権限がありません。");
+        if (active) { setUserId(user.id); setOrder(data as Order); }
+      } catch (e) {
+        if (active) setError(e instanceof Error ? e.message : "注文を読み込めませんでした。");
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    void load();
+    return () => { active = false; };
+  }, [params.id]);
+
+  return (
+    <main className="shell page-shell">
+      <header className="topbar">
+        <Link className="brand" href="/"><span className="mark">K</span><span>KUWAKABU <b>SB</b></span></Link>
+        <nav><Link href="/listings">商品一覧</Link><Link href="/mypage">マイページ</Link></nav>
+      </header>
+      <section className="page-heading"><p className="eyebrow">ORDER</p><h1>注文内容</h1></section>
+      {loading ? <p className="muted">読み込み中...</p> : !order ? (
+        <div className="empty-market"><p>{error || "注文が見つかりません。"}</p><Link className="button outline" href="/mypage">マイページへ</Link></div>
+      ) : (
+        <section className="auth-card">
+          <p className="eyebrow">ORDER STATUS</p>
+          <h2>{orderLabels[order.order_status] ?? order.order_status}</h2>
+          <p className="muted">注文番号：{order.id}</p>
+          <div className="profile-line"><span>商品</span><b>{order.listing_title_snapshot}</b></div>
+          <div className="profile-line"><span>商品価格</span><b>{"¥" + order.item_price.toLocaleString("ja-JP")}</b></div>
+          <div className="profile-line"><span>運営手数料（3％予定）</span><b>{"¥" + Math.round(order.item_price * 0.03).toLocaleString("ja-JP")}</b></div>
+          <div className="profile-line"><span>出品者受取予定額（送料別）</span><b>{"¥" + (order.item_price - Math.round(order.item_price * 0.03)).toLocaleString("ja-JP")}</b></div>
+          <div className="profile-line"><span>送料</span><b>{order.shipping_amount > 0 ? "¥" + order.shipping_amount.toLocaleString("ja-JP") : "未確定"}</b></div>
+          <div className="profile-line"><span>送料負担</span><b>{order.shipping_payer === "buyer" ? "購入者" : order.shipping_payer === "seller" ? "出品者" : "相談中"}</b></div>
+          <div className="profile-line"><span>支払い方法</span><b>{order.payment_method === "paypay" ? "PayPay" : "着払い（代金引換）"}</b></div>
+          <div className="profile-line"><span>支払い状況</span><b>{paymentLabels[order.payment_status] ?? order.payment_status}</b></div>
+          {order.shipping_carrier && <div className="profile-line"><span>配送会社</span><b>{order.shipping_carrier}</b></div>}
+          {order.tracking_number && <div className="profile-line"><span>追跡番号</span><b>{order.tracking_number}</b></div>}
+          {order.buyer_note && <div className="profile-line"><span>購入者メモ</span><b>{order.buyer_note}</b></div>}
+          <p className="form-hint">注文申請を記録しました。現在はPayPay決済と配送会社の着払い集金が未接続です。この画面から支払いは行われません。</p>
+          {userId === order.buyer_id && <p className="form-hint">出品者の承認・発送連絡をお待ちください。</p>}
+          {userId === order.seller_id && <p className="form-hint">購入申請が届いています。出品者側の承認・発送管理機能は次の実装段階です。</p>}
+          <div className="actions"><Link className="button outline" href={"/listings/" + order.listing_id}>商品ページ</Link><Link className="button gold" href="/mypage">マイページ</Link></div>
+        </section>
+      )}
+    </main>
+  );
+}
