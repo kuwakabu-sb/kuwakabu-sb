@@ -12,19 +12,19 @@ create policy "Authenticated users can submit listings" on public.listings
 for insert to authenticated with check ((select auth.uid()) = seller_id and status = 'pending_review');
 
 drop policy if exists "Sellers can edit pending listings" on public.listings;
-create policy "Sellers can edit pending listings" on public.listings
-for update to authenticated using ((select auth.uid()) = seller_id and status = 'pending_review')
-with check ((select auth.uid()) = seller_id and status = 'pending_review');
-
 drop policy if exists "Sellers can mark own approved listings sold" on public.listings;
-create policy "Sellers can mark own approved listings sold" on public.listings
-for update to authenticated using ((select auth.uid()) = seller_id and status = 'approved')
-with check ((select auth.uid()) = seller_id and status = 'sold');
-
 drop policy if exists "Admins can review listings" on public.listings;
-create policy "Admins can review listings" on public.listings
-for update to authenticated using (((select auth.jwt())->'app_metadata'->>'role') = 'admin' and status = 'pending_review')
-with check (((select auth.jwt())->'app_metadata'->>'role') = 'admin' and status in ('approved','rejected'));
+drop policy if exists "Owners and admins can update listings" on public.listings;
+create policy "Owners and admins can update listings" on public.listings
+for update to authenticated
+using (
+  ((select auth.uid()) = seller_id and status in ('pending_review','approved'))
+  or (((select auth.jwt())->'app_metadata'->>'role') = 'admin' and status = 'pending_review')
+)
+with check (
+  ((select auth.uid()) = seller_id and status in ('pending_review','sold'))
+  or (((select auth.jwt())->'app_metadata'->>'role') = 'admin' and status in ('approved','rejected'))
+);
 
 drop policy if exists "Buyers can send inquiries for active listings" on public.listing_inquiries;
 create policy "Buyers can send inquiries for active listings" on public.listing_inquiries
