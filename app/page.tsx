@@ -9,6 +9,28 @@ import { createClient } from "../client";
 type Mode = "login" | "signup";
 type PreviewListing = { id: string; title: string; category: string; species: string | null; price: number | null; photo_url: string; listing_type: "sale" | "trade" | "both" };
 
+function authErrorMessage(error: unknown, mode: Mode) {
+  const authError = error as { code?: string; message?: string };
+  switch (authError?.code) {
+    case "invalid_credentials":
+      return "メールアドレスまたはパスワードが違います。入力内容を確認してください。メール確認がまだの場合は、確認メールを再送してください。";
+    case "email_not_confirmed":
+      return "メールアドレスの確認がまだ完了していません。確認メールを再送して、メール内のリンクを開いてください。";
+    case "user_already_exists":
+      return "このメールアドレスは登録済みです。ログインするか、確認メールを再送してください。";
+    case "over_email_send_rate_limit":
+      return "メール送信回数の上限に達しました。しばらく時間をおいてから再度お試しください。";
+    case "otp_expired":
+      return "確認リンクの有効期限が切れているか、すでに使用されています。新しい確認メールを再送してください。";
+    case "weak_password":
+      return "パスワードが弱すぎます。別のパスワードを設定してください。";
+    case "email_address_invalid":
+      return "メールアドレスの形式を確認してください。";
+    default:
+      return authError?.message || (mode === "signup" ? "新規登録に失敗しました。入力内容と認証設定を確認してください。" : "ログインに失敗しました。入力内容を確認してください。");
+  }
+}
+
 export default function Home() {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("signup");
@@ -73,14 +95,14 @@ export default function Home() {
         }
         setMessage("登録リクエストを受け付けました。確認メールが届かない場合は、下の「確認メールを再送する」をお試しください。");
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
         router.push("/mypage");
         router.refresh();
         return;
       }
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "処理に失敗しました。設定を確認してください。");
+      setMessage(authErrorMessage(error, mode));
     } finally {
       setBusy(false);
     }
