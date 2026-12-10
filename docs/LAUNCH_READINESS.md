@@ -1,6 +1,6 @@
 # クワカブSB 公開前チェックリスト
 
-最終確認日：2026-12-11（JST）
+最終確認日：2026-12-11（JST・認証テスト追記）
 
 > 3％手数料の徴収可否を最優先で再点検。現状は取引完了時の債務計算・記録・未払い制限・手動精算UIまで実装済みだが、実際の送金・分配・自動回収は未接続。
 
@@ -8,9 +8,9 @@
 
 ## 現在の確認済み状態
 
-- GitHub `main` の最新確認対象コミット：`0e2808ecc21f79dde502b54529ec6da13094ae65`。手数料の支払い報告UI・管理画面表示・規約同意監査を追加。
+- GitHub `main` の直近確認コミット：`283d67fab03269bd971a5e978daa05957049d202`（PayPay連携準備の記録）。アプリコードの直近変更 `be74d524d1eb8b5709f73041745210f6265886f3` はGitHub Actions CI run #337で成功（npm audit 0件、TypeScript lint・Next.js build成功）。
 - Supabase本番DBへ手数料支払い報告RPC、規約同意監査テーブル/認証トリガー、既存会員向け同意RPC、手数料支払者の規約同意チェックを適用済み。新規登録トリガーは `AFTER INSERT` で規約バージョンがない登録を拒否する。既存会員はマイページから現行規約を確認して同意でき、売買の出品者・差額交換の支払者が同意していない場合は手数料対象取引の完了をDBで拒否する。
-- 直近のVercelビルドはHobbyのbuild-rate-limitで失敗し、追加実装の初回ビルドにはTSX中の改行エスケープエラーもあった。改行は修正済みだが、修正後コミットの本番ビルド成功・本番反映は未確認。現行Productionは直前のREADY版のまま。
+- 直近のVercel Productionデプロイは、追加変更を含む複数ビルドで `app/admin/fees/page.tsx` と `app/mypage/page.tsx` のTSX構文エラーにより失敗した履歴がある。該当構文は後続コミットで修正され、GitHub Actions CI run #337ではlint/build成功を確認。ただし修正後コミットのVercel本番反映は未確認。
 - Vercel Production デプロイ：`dpl_Hn5UTZiCvvPWRmpUiK5TnYNjY1Es`、状態 `READY`、Next.js。Production alias `https://kuwakabu-sb.vercel.app` が割り当て済み。
 - 本番HTTPスモークテスト：トップ、商品一覧、出品作成、交換広場、マイページ、管理画面、認証コールバック、パスワード再設定の各GETでHTTP 200を確認。これは画面の配信確認であり、ログイン後の操作やフォーム送信のE2E成功を意味しない。
 - ログイン・新規登録はトップページ上のモーダル。独立した `/login` や `/signup` ページは存在せず、これらのURLが404になるのは現状のルーティングどおり。
@@ -24,7 +24,7 @@
 - 利用規約 `/terms` に売買3%、差額交換3%、差額なし交換0円、送料除外、手動精算、未払い制限を明記。新規登録時の同意バージョンをDBに記録するトリガーを追加し、最新バージョンを送らない新規登録は拒否する。既存会員の再同意記録・同意履歴の画面表示は未完了。
 - 実際の3%回収は未完成：PayPay決済/API・Webhook・売上分配・エスクロー・銀行振込連携・支払先登録は未実装。PayPay個人送金で代替してはならない。着払いも配送会社API未接続。手数料台帳は債務記録であり、送金の実行や回収を保証しない。個人間送金の宛先を推測して設定してはならない。
 - 2026-12-11 PayPay準備：購入画面でPayPayを選択不可にし、注文APIもPayPay指定を拒否する安全ガードを追加。接続要件・Sandbox手順・Webhook/決済照合フロー・未解決のマーケットプレイス分配条件を `docs/PAYPAY_INTEGRATION.md` に記録。実決済コード・APIキー・加盟店契約は未導入。
-- 以前のコミットではTypeScriptチェックとNext.js本番ビルド成功を確認済み。支払い報告UI追加時のVercelビルドはTSX内の誤った改行エスケープで失敗した。改行を修正後、GitHub Actions lintで支払い報告条件式の閉じ波括弧不足も検出されたため、これも修正済み。修正後のGitHub Actions CI（run #333）でnpm audit 0件、TypeScript lint成功、Next.js production build成功を確認済み。Vercel Deployment APIは1日100回の無料枠上限に達し、追加デプロイは24時間後まで拒否されたため、本番反映は未確認。費用が発生するプラン変更・追加サービスは行っていない。
+- GitHub Actions CI run #332（支払い報告条件式修正）・#333（後続修正）・#337（PayPay注文ガード）で成功を確認。#337ではnpm audit 0件、TypeScript lint、Next.js production buildが成功。Vercel側はHobbyのデプロイ制限に達した履歴があり、最新コードの本番反映は未確認。費用が発生するプラン変更・追加サービスは行っていない。
 
 ## 公開前に必ず人が実施すること
 
@@ -37,9 +37,9 @@ Supabase Dashboard → Authentication → URL Configuration
   - `https://kuwakabu-sb.vercel.app/auth/callback`
   - `https://kuwakabu-sb.vercel.app/auth/reset-password`
 - Authentication → Providers → Email が有効であること。
-- 実メールアドレスを使い、新規登録、確認メール到着、確認リンク、再送、ログイン、ログアウト、パスワード再設定を確認する。
+- 2026-12-11：ユーザーから本番サイトで新規登録・ログイン・ログアウト・再ログイン・パスワード再設定まで成功したとの報告あり（ユーザー実機テスト報告。こちらでメール受信や認証ログを独立検証したものではない）。
 - Supabase標準メール送信の制限を確認する。有料SMTP等は費用と契約条件を確認し、承認なしに契約しない。
-- 漏洩パスワード保護は現在無効。Dashboardで利用可能か確認し、有効化できない場合は警告を未解決として扱う。
+- 漏洩パスワード保護は現在無効。Supabase Security Advisorの警告1件として未解決。Dashboard上で有効化可否・プラン制限を再確認する。
 
 ### 2. 2アカウントでの実機テスト
 
