@@ -8,7 +8,7 @@
 
 ## 現在の確認済み状態
 
-- GitHub `main` の直近確認コミットは `6422c09eb43df8a370e9203613a2e61f585fc520`（PayPay DBガードの説明更新）。DB migration `20261210233250_block_unintegrated_paypay_order_rpc.sql` は本番Supabaseへ適用し、Git管理済み。GitHub Actions CI run #344（DBガードmigration）・#345（説明更新）はどちらも成功。両runでnpm audit・TypeScript lint・Next.js buildが成功。
+- GitHub `main` にはPayPay DBガード・Netlify移行設定・README/公開前チェックリストの修正を反映済み。最新のアプリ実行コードの本番反映確認と、最新コミットのCI結果は別項目として追跡する。DB migration `20261210233250_block_unintegrated_paypay_order_rpc.sql` は本番Supabaseへ適用し、Git管理済み。GitHub Actions CI run #344（DBガードmigration）・#345（説明更新）はどちらも成功。両runでnpm audit・TypeScript lint・Next.js buildが成功。
 - Supabase本番DBへ手数料支払い報告RPC、規約同意監査テーブル/認証トリガー、既存会員向け同意RPC、手数料支払者の規約同意チェックを適用済み。新規登録トリガーは `AFTER INSERT` で規約バージョンがない登録を拒否する。既存会員はマイページから現行規約を確認して同意でき、売買の出品者・差額交換の支払者が同意していない場合は手数料対象取引の完了をDBで拒否する。
 - 過去のVercel Productionビルドには `app/admin/fees/page.tsx` と `app/mypage/page.tsx` のTSX構文エラーによる失敗があったが、後続修正で解消。2026-12-11時点で確認できる最新のVercel Productionデプロイは `dpl_6Ceq3MHT7z9LLwJaV9wssdUmL6he`、状態 `READY`、コミット `7c4818f73b0341b882a4cdf3f61a3adb48f20afb`（プライバシーポリシードラフト追加）。GitHub `main` の最新コミットはREADME修正を含む後続コミットであり、Netlify設定・README・公開前チェックリスト等の文書/設定はProductionに反映済みとは扱わない。
 - Vercel Production alias `https://kuwakabu-sb.vercel.app` が割り当て済み。
@@ -66,7 +66,7 @@ Supabase Dashboard → Authentication → URL Configuration
 
 ### 3. 決済と3%手数料
 
-- PayPay選択肢は注文申請を記録するだけで、PayPay決済・送金・入金通知・売上分配は未接続。運営手数料の支払い報告・管理者照合UIは実装済みだが、送金先・支払方法は未設定で、アプリから支払うことはできない。PayPay公式ヘルプは、個人向けPayPayの送金機能で商品代金を受領する行為を加盟店規約違反としているため、個人アカウントを手数料受取先に使わない。商用利用が承認された加盟店/オンライン決済契約等が必要。
+- PayPayは画面・注文API・Supabase RPCで拒否され、PayPay指定の注文記録は作成されない。PayPay決済・送金・入金通知・売上分配は未接続。運営手数料の支払い報告・管理者照合UIは実装済みだが、送金先・支払方法は未設定で、アプリから支払うことはできない。PayPay公式ヘルプは、個人向けPayPayの送金機能で商品代金を受領する行為を加盟店規約違反としているため、個人アカウントを手数料受取先に使わない。商用利用が承認された加盟店/オンライン決済契約等が必要。
 - 着払いは配送会社API未接続。配送会社の集金確認を管理者が手動で記録するだけ。
 - 2026-12-11追加修正：出品者がマイページから直接「売却済み」にして注文・3%手数料台帳を回避できる経路を削除。DBの出品更新RLSでも売却済みへの直接変更を禁止し、注文完了後のAFTERトリガーが出品を売却済みに更新すると同時に3%台帳を記録する。取引完了と台帳記録は同一DBトランザクション内で失敗時にロールバックされる。マイページの同意状態は terms_acceptances の記録を読み込むよう修正済み。これらの修正後E2Eテストは未実施。\n- 手数料台帳は未収額の記録であり、請求・回収・自動徴収を保証しない。利用者の支払い報告は送金証明ではなく、運営者が実入金を確認する必要がある。現状、PayPayでの手数料受取先・請求リンク・決済API・Webhook・自動分配・エスクローは未設定。
 - マーケットプレイス利用可否、加盟店契約、本人確認、未成年者の契約資格、売上金受取・分配、返金・紛争対応を決済事業者に確認する。PayPay公式ヘルプでは個人アカウントの送金で商品代金を受領することは禁止されている。
