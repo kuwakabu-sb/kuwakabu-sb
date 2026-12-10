@@ -25,6 +25,8 @@ export default function NewListingPage() {
     let supabaseClient: ReturnType<typeof createClient> | null = null;
     const uploadedStoragePaths: string[] = [];
     let listingCreated = false;
+    let listingInsertAttempted = false;
+    let attemptedListingId = "";
     try {
       if (photos.length === 0) throw new Error("商品写真を1枚以上選択してください。");
       if (photos.length > 5) throw new Error("写真は最大5枚までです。");
@@ -47,8 +49,10 @@ export default function NewListingPage() {
         photoUrls.push(supabase.storage.from("listing-photos").getPublicUrl(path).data.publicUrl);
       }
       const publicUrl=photoUrls[0];
+      attemptedListingId = crypto.randomUUID();
+      listingInsertAttempted = true;
       const {data:createdListing,error:insertError}=await supabase.from("listings").insert({
-        seller_id:user.id,title:title.trim(),category,species:species.trim()||null,
+        id:attemptedListingId,seller_id:user.id,title:title.trim(),category,species:species.trim()||null,
         price:listingType === "trade" ? null : Number(price),description:description.trim(),photo_url:publicUrl,photo_urls:photoUrls,
         listing_type:listingType,trade_want:listingType === "sale" ? null : tradeWant.trim(),allow_cash_difference:listingType !== "sale" && allowCashDifference
       }).select("status").single();
@@ -59,6 +63,11 @@ export default function NewListingPage() {
       const input=document.getElementById("listing-photo") as HTMLInputElement|null;
       if(input) input.value="";
     } catch(err) {
+      if (listingInsertAttempted && supabaseClient && attemptedListingId) {
+        const { data: persistedListing, error: lookupError } = await supabaseClient.from("listings")
+          .select("id").eq("id", attemptedListingId).maybeSingle();
+        if (persistedListing || lookupError) listingCreated = true;
+      }
       if (!listingCreated && supabaseClient && uploadedStoragePaths.length > 0) {
         const { error: cleanupError } = await supabaseClient.storage.from("listing-photos").remove(uploadedStoragePaths);
         if (cleanupError) console.error("出品失敗後の写真クリーンアップに失敗しました。", cleanupError);
