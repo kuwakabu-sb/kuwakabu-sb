@@ -11,7 +11,7 @@ type MyListing = {
   photo_url: string; photo_urls: string[] | null; review_note: string | null;
 };
 type Favorite = { listing_id: string; listings: { title: string; price: number | null; photo_url: string } | null };
-type MyFee = { id: string; fee_kind: "sale" | "exchange_difference"; base_amount: number; fee_amount: number; created_at: string; order_id: string | null; exchange_request_id: string | null };
+type MyFee = { id: string; fee_kind: "sale" | "exchange_difference"; base_amount: number; fee_amount: number; created_at: string; order_id: string | null; exchange_request_id: string | null; payment_reported_at: string | null; payment_report_reference: string | null };
 type MyOrder = {
   id: string; listing_title_snapshot: string; item_price: number; shipping_amount: number;
   shipping_payer: "buyer" | "seller" | "to_be_agreed"; payment_method: "paypay" | "cod";
@@ -50,8 +50,33 @@ export default function MyPage() {
   const [dueFees, setDueFees] = useState<MyFee[]>([]);
   const [receivedExchanges, setReceivedExchanges] = useState<ExchangeRequest[]>([]);
   const [sentExchanges, setSentExchanges] = useState<ExchangeRequest[]>([]);
-  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});\n  const [feePaymentReferences, setFeePaymentReferences] = useState<Record<string, string>>({});\n  const [feeReportBusy, setFeeReportBusy] = useState<string | null>(null);
   const [message, setMessage] = useState("");
+
+  async function reportFeePayment(feeId: string) {
+    const reference = (feePaymentReferences[feeId] ?? "").trim();
+    if (reference.length < 3 || reference.length > 120) {
+      setMessage("送金後に確認できる取引番号・振込名義などを3〜120文字で入力してください。");
+      return;
+    }
+    if (!window.confirm("実際に運営が案内した支払先へ送金済みですか？送金前なら報告しないでください。")) return;
+    setFeeReportBusy(feeId);
+    setMessage("");
+    try {
+      const { error } = await createClient().rpc("report_platform_fee_payment", {
+        p_fee_id: feeId,
+        p_reference: reference,
+      });
+      if (error) throw error;
+      setFeePaymentReferences(current => ({ ...current, [feeId]: "" }));
+      await loadAccount();
+      setMessage("支払い報告を受け付けました。運営が実際の入金を確認するまでは未精算のままです。");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "支払い報告を送信できませんでした。");
+    } finally {
+      setFeeReportBusy(null);
+    }
+  }
 
   async function loadUnreadMessageCounts(userId: string, inquiryIds: string[]) {
     if (inquiryIds.length === 0) { setUnreadMessageCounts({}); return; }
@@ -80,7 +105,7 @@ export default function MyPage() {
     if (authError) throw authError;
     if (!user) { router.replace("/"); return; }
     const { data: feeData, error: feeError } = await supabase.from("platform_fee_ledger")
-      .select("id,fee_kind,base_amount,fee_amount,created_at,order_id,exchange_request_id")
+      .select("id,fee_kind,base_amount,fee_amount,created_at,order_id,exchange_request_id,payment_reported_at,payment_report_reference")
       .eq("payer_id", user.id).eq("status", "due")
       .order("created_at", { ascending: false });
     if (feeError) setMessage("未払い手数料を読み込めませんでした。");
@@ -300,6 +325,12 @@ export default function MyPage() {
               <p>未精算額：<strong>¥{fee.fee_amount.toLocaleString("ja-JP")}</strong></p>
               {fee.order_id && <Link className="button outline" href={"/orders/" + fee.order_id}>注文詳細を確認</Link>}
               <small className="muted">記録ID：{fee.id}</small>
+              {fee.payment_reported_at ? <p className="form-hint">支払い報告済み（{new Date(fee.payment_reported_at).toLocaleString("ja-JP")}）／報告内容：{fee.payment_report_reference}。運営の入金確認待ちです。</p> : <div className="auth-card">
+                <label htmlFor={"fee-payment-reference-" + fee.id}>送金後の取引番号・振込名義</label>
+                <input id={"fee-payment-reference-" + fee.id} value={feePaymentReferences[fee.id] ?? ""} onChange={event => setFeePaymentReferences(current => ({ ...current, [fee.id]: event.target.value }))} maxLength={120} placeholder="送金後に確認できる番号など" />
+                <p className="form-hint">運営から支払先・方法が正式に案内され、実際に送金した後だけ報告してください。支払先が未確認なら送金しないでください。</p>
+                <button className="button gold" disabled={feeReportBusy !== null || (feePaymentReferences[fee.id] ?? "").trim().length < 3} onClick={() => void reportFeePayment(fee.id)}>{feeReportBusy === fee.id ? "送信中..." : "送金済みとして報告"}</button>
+              </div>
             </article>)}</div>
           </>}
         </section>
