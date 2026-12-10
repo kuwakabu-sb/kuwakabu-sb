@@ -7,7 +7,11 @@ security definer
 set search_path = ''
 as $function$
 begin
-  if new.status = 'pending_review' then
+  if new.status = 'pending_review'
+     and not exists (
+       select 1 from public.admin_alerts
+       where listing_id = new.id
+     ) then
     insert into public.admin_alerts (listing_id, alert_type, message)
     values (
       new.id,
