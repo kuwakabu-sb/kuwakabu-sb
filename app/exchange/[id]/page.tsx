@@ -8,7 +8,7 @@ import { createClient } from "../../../client";
 
 type Item = { id:string; title:string; category:string; species:string|null; photo_url:string; price:number|null; trade_want:string|null };
 type Msg = { id:string; sender_id:string; message:string; created_at:string };
-type Req = { id:string; listing_id:string; offered_listing_id:string|null; owner_id:string; requester_id:string; offer_description:string; cash_from_requester:number; cash_from_owner:number; status:string };
+type Req = { id:string; listing_id:string; offered_listing_id:string|null; owner_id:string; requester_id:string; offer_description:string; cash_from_requester:number; cash_from_owner:number; owner_confirmed_at:string|null; requester_confirmed_at:string|null; status:string };
 
 export default function ExchangeChatPage() {
   const { id } = useParams<{id:string}>();
@@ -30,7 +30,7 @@ export default function ExchangeChatPage() {
     if (!user) { router.replace("/"); return; }
     setUserId(user.id);
     const {data:er,error:erError} = await supabase.from("exchange_requests")
-      .select("id,listing_id,offered_listing_id,owner_id,requester_id,offer_description,cash_from_requester,cash_from_owner,status")
+      .select("id,listing_id,offered_listing_id,owner_id,requester_id,offer_description,cash_from_requester,cash_from_owner,owner_confirmed_at,requester_confirmed_at,status")
       .eq("id",id).single();
     if (erError) throw erError;
     if (!er) throw new Error("交換情報が見つかりません。");
@@ -71,15 +71,16 @@ export default function ExchangeChatPage() {
     finally {setBusy(false);}
   }
 
-  async function finish(action:"fail_exchange_negotiation"|"complete_exchange") {
+  async function finish(action:"fail_exchange_negotiation"|"confirm_exchange_completion") {
     if(!request)return;
-    const text = action==="fail_exchange_negotiation" ? "この交渉を「交渉失敗」として終了しますか？" : "交換が完了したことを確認して、完了にしますか？";
+    const text = action==="fail_exchange_negotiation" ? "この交渉を「交渉失敗」として終了しますか？" : "交換が完了したことを確認しますか？双方が確認すると交換完了になります。";
     if(!window.confirm(text))return;
     setBusy(true);setError("");
     try {
-      const {error} = await createClient().rpc(action,{p_request_id:request.id});
+      const {data,error} = await createClient().rpc(action,{p_request_id:request.id});
       if(error)throw error;
       await load();
+      if(action==="confirm_exchange_completion")setError(data==="completed"?"双方の確認が完了し、交換が成立しました。":"あなたの確認を受け付けました。相手の確認を待っています。");
     } catch(e) {setError(e instanceof Error?e.message:"状態を更新できませんでした。");}
     finally {setBusy(false);}
   }
@@ -115,10 +116,10 @@ export default function ExchangeChatPage() {
           <label>メッセージ<textarea required minLength={1} maxLength={2000} rows={4} value={draft} onChange={e=>setDraft(e.target.value)} placeholder="交換条件、発送方法、発送予定日などを相談できます。"/></label>
           <button className="button gold full" disabled={busy}>{busy?"送信中...":"メッセージを送る"}</button>
         </form>:<p className="form-hint">この交渉は終了しているため、新しいメッセージは送信できません。</p>}
-        {request.status==="negotiating"&&<div className="actions">
+        {request.status==="negotiating"&&<><div className="form-hint">出品者の完了確認：{request.owner_confirmed_at?"確認済み":"未確認"} ／ 希望者の完了確認：{request.requester_confirmed_at?"確認済み":"未確認"}</div><div className="actions">
           <button className="button outline" disabled={busy} onClick={()=>finish("fail_exchange_negotiation")}>交渉失敗にする</button>
-          {request.owner_id===userId&&<button className="button gold" disabled={busy} onClick={()=>finish("complete_exchange")}>交換完了にする</button>}
-        </div>}
+          <button className="button gold" disabled={busy} onClick={()=>finish("confirm_exchange_completion")}>交換完了を確認する</button>
+        </div></>}
         {request.status==="failed"&&request.owner_id===userId&&target&&<Link className="button outline" href={`/exchange/${target.id}/applicants`}>次の希望者を選ぶ</Link>}
         {error&&<p className="notice">{error}</p>}
       </section>
