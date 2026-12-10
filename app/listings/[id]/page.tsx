@@ -94,6 +94,7 @@ export default function ListingDetailPage() {
       if (authError) throw authError;
       if (!user) throw new Error("交換申請にはログインが必要です。");
       if (!item || user.id === item.seller_id) throw new Error("自分の出品には交換申請できません。");
+      if (!offeredListingId) throw new Error("交換に出す自分の商品を選んでください。");
       const cash = Number(exchangeCash || "0");
       if (!Number.isInteger(cash) || cash < 0 || cash > 99999999) throw new Error("差額は0〜99,999,999円で入力してください。");
       const { error } = await supabase.from("exchange_requests").insert({ listing_id: item.id, offered_listing_id: offeredListingId || null, owner_id: item.seller_id, requester_id: user.id, offer_description: exchangeOffer.trim(), cash_from_requester: exchangeCashDirection === "requester" ? cash : 0, cash_from_owner: exchangeCashDirection === "owner" ? cash : 0, status: "pending" });
