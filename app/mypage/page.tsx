@@ -50,6 +50,9 @@ export default function MyPage() {
         .eq("buyer_id", user.id).order("created_at", { ascending: false }).limit(50),
     ]);
     if (error) throw error;
+    const { data: favoriteData, error: favoriteError } = await supabase.from("listing_favorites")
+      .select("listing_id,listings(title,price,photo_url)").eq("user_id", user.id).order("created_at", { ascending: false });
+    if (favoriteError) setMessage("お気に入り機能を使うには supabase/features.sql の実行が必要です。");
     if (inquiryError || sentError) {
       setMessage("お問い合わせ機能の設定が未完了です。Supabaseで supabase/marketplace.sql を実行してください。");
     }
@@ -166,6 +169,16 @@ export default function MyPage() {
                 </div>
               </div>
             </article>)}</div>}
+        </section>
+        <section className="inbox-section">
+          <div className="section-heading"><div><p className="eyebrow">SAVED ITEMS</p><h2>お気に入り</h2></div><span className="muted">{favorites.length} 件</span></div>
+          {favorites.length === 0 ? <div className="empty-market"><p>お気に入り登録した商品はありません。</p></div> :
+            <div className="listing-grid">{favorites.map(f => f.listings && <Link className="listing-card" href={`/listings/${f.listing_id}`} key={f.listing_id}><img src={f.listings.photo_url} alt={f.listings.title}/><div className="listing-info"><h2>{f.listings.title}</h2><strong>¥{f.listings.price.toLocaleString("ja-JP")}</strong></div></Link>)}</div>}
+        </section>
+        <section className="inbox-section">
+          <div className="section-heading"><div><p className="eyebrow">SALES HISTORY</p><h2>販売履歴</h2></div><span className="muted">{items.filter(item => item.status === "sold").length} 件</span></div>
+          {items.filter(item => item.status === "sold").length === 0 ? <div className="empty-market"><p>売却済みの商品はまだありません。</p></div> :
+            <div className="inquiry-list">{items.filter(item => item.status === "sold").map(item => <article className="inquiry-card" key={item.id}><div className="inquiry-meta"><b>{item.title}</b><span className="muted">売却済み</span></div><p>{item.category} ・ ¥{item.price.toLocaleString("ja-JP")}</p><small className="muted">出品日：{new Date(item.created_at).toLocaleDateString("ja-JP")}</small></article>)}</div>}
         </section>
         <section className="inbox-section">
           <div className="section-heading"><div><p className="eyebrow">INBOX</p><h2>届いたお問い合わせ</h2></div><span className="muted">{inquiries.filter(item => !item.read_at).length} 件未読</span></div>
