@@ -140,7 +140,7 @@ export default function InquiryConversationPage() {
             <div className="inquiry-meta"><b>{inquiry.buyer_id === accountId ? "あなた（購入希望者）" : "購入希望者"} の最初のメッセージ</b><span className="muted">{new Date(inquiry.created_at).toLocaleString("ja-JP")}</span></div>
             <p className="detail-description">{inquiry.message}</p>
           </article>
-          {inquiry.seller_reply && <article className="inquiry-card">
+          {inquiry.seller_reply && !messages.some(message => message.sender_id === inquiry.seller_id && message.body === inquiry.seller_reply) && <article className="inquiry-card">
             <div className="inquiry-meta"><b>出品者からの以前の返信</b><span className="muted">{inquiry.replied_at ? new Date(inquiry.replied_at).toLocaleString("ja-JP") : ""}</span></div>
             <p className="detail-description">{inquiry.seller_reply}</p>
           </article>}
