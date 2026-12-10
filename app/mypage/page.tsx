@@ -37,11 +37,33 @@ export default function MyPage() {
   const [items, setItems] = useState<MyListing[]>([]);
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
   const [sentInquiries, setSentInquiries] = useState<Inquiry[]>([]);
+  const [unreadMessageCounts, setUnreadMessageCounts] = useState<Record<string, number>>({});
   const [favorites, setFavorites] = useState<Favorite[]>([]);
   const [receivedExchanges, setReceivedExchanges] = useState<ExchangeRequest[]>([]);
   const [sentExchanges, setSentExchanges] = useState<ExchangeRequest[]>([]);
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
+
+  async function loadUnreadMessageCounts(userId: string, inquiryIds: string[]) {
+    if (inquiryIds.length === 0) { setUnreadMessageCounts({}); return; }
+    const supabase = createClient();
+    const { data: incomingMessages, error: messagesError } = await supabase
+      .from("listing_inquiry_messages").select("id,inquiry_id")
+      .in("inquiry_id", inquiryIds).neq("sender_id", userId);
+    if (messagesError) throw messagesError;
+    const messageRows = incomingMessages ?? [];
+    if (messageRows.length === 0) { setUnreadMessageCounts({}); return; }
+    const { data: readRows, error: readsError } = await supabase
+      .from("listing_inquiry_message_reads").select("message_id")
+      .eq("reader_id", userId).in("message_id", messageRows.map(item => item.id));
+    if (readsError) throw readsError;
+    const readIds = new Set((readRows ?? []).map(item => item.message_id));
+    const counts: Record<string, number> = {};
+    for (const item of messageRows) {
+      if (!readIds.has(item.id)) counts[item.inquiry_id] = (counts[item.inquiry_id] ?? 0) + 1;
+    }
+    setUnreadMessageCounts(counts);
+  }
 
   async function loadAccount() {
     const supabase = createClient();
@@ -77,6 +99,7 @@ export default function MyPage() {
     setItems((data ?? []) as MyListing[]);
     setInquiries((inquiryData ?? []) as unknown as Inquiry[]);
     setSentInquiries((sentData ?? []) as unknown as Inquiry[]);
+    await loadUnreadMessageCounts(user.id, [...new Set([...(inquiryData ?? []).map(item => item.id), ...(sentData ?? []).map(item => item.id)])]);
     setFavorites((favoriteData ?? []) as unknown as Favorite[]);
     setReceivedExchanges((receivedExchangeData ?? []) as unknown as ExchangeRequest[]);
     setSentExchanges((sentExchangeData ?? []) as unknown as ExchangeRequest[]);
@@ -109,9 +132,16 @@ export default function MyPage() {
       }
       setInquiries((received ?? []) as unknown as Inquiry[]);
       setSentInquiries((sent ?? []) as unknown as Inquiry[]);
+      await loadUnreadMessageCounts(accountId, [...new Set([...(received ?? []).map(item => item.id), ...(sent ?? []).map(item => item.id)])]);
     };
     const channel = supabase.channel("listing-inquiries-" + accountId)
       .on("postgres_changes", { event: "*", schema: "public", table: "listing_inquiries" }, () => {
+        void refreshInquiries();
+      })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "listing_inquiry_messages" }, () => {
+        void refreshInquiries();
+      })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "listing_inquiry_message_reads" }, () => {
         void refreshInquiries();
       })
       .subscribe();
@@ -240,7 +270,7 @@ export default function MyPage() {
           {inquiries.length === 0 ? <div className="empty-market"><p>お問い合わせはまだありません。</p></div> :
             <div className="inquiry-list">{inquiries.map(item => <article className={item.read_at ? "inquiry-card read" : "inquiry-card unread"} key={item.id}>
               <div className="inquiry-meta"><b>{item.listings?.title ?? "出品商品"}</b><span className="muted">{new Date(item.created_at).toLocaleString("ja-JP")}</span></div>
-              <p>{item.message}</p><small className="muted">送信者ID：{item.buyer_id.slice(0, 8)}…</small><div className="actions"><Link className="button outline" href={`/inquiries/${item.id}`}>チャットを開く</Link></div>
+              <p>{item.message}</p><small className="muted">送信者ID：{item.buyer_id.slice(0, 8)}…</small><div className="actions"><Link className="button outline" href={`/inquiries/${item.id}`}>チャットを開く{(unreadMessageCounts[item.id] ?? 0) > 0 ? `（未読 ${unreadMessageCounts[item.id]}）` : ""}</Link></div>
               <label className="reply-label">出品者からの返信<textarea rows={3} maxLength={2000} value={replyDrafts[item.id] ?? item.seller_reply ?? ""} onChange={e => setReplyDrafts(current => ({ ...current, [item.id]: e.target.value }))} placeholder="質問への回答を入力" /></label>
               <div className="actions">
                 {!item.read_at && <button className="button outline" onClick={() => markRead(item)}>既読にする</button>}

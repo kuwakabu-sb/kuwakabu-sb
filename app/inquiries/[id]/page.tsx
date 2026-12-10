@@ -12,6 +12,7 @@ type Inquiry = {
   listings: { title: string } | null;
 };
 type ChatMessage = { id: string; inquiry_id: string; sender_id: string; body: string; created_at: string };
+type MessageRead = { message_id: string; reader_id: string; read_at: string };
 
 export default function InquiryConversationPage() {
   const params = useParams<{ id: string }>();
@@ -19,18 +20,46 @@ export default function InquiryConversationPage() {
   const [accountId, setAccountId] = useState("");
   const [inquiry, setInquiry] = useState<Inquiry | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messageReads, setMessageReads] = useState<MessageRead[]>([]);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState("");
 
-  const loadMessages = useCallback(async () => {
-    const { data, error } = await createClient().from("listing_inquiry_messages")
+  const loadMessages = useCallback(async (readerId?: string) => {
+    const supabase = createClient();
+    const { data, error } = await supabase.from("listing_inquiry_messages")
       .select("id,inquiry_id,sender_id,body,created_at")
       .eq("inquiry_id", params.id).order("created_at", { ascending: true }).limit(200);
     if (error) throw error;
-    setMessages((data ?? []) as ChatMessage[]);
-  }, [params.id]);
+    const loadedMessages = (data ?? []) as ChatMessage[];
+    setMessages(loadedMessages);
+    if (loadedMessages.length === 0) { setMessageReads([]); return; }
+
+    const currentReaderId = readerId ?? accountId;
+    if (!currentReaderId) return;
+    const { data: existingReads, error: readsError } = await supabase
+      .from("listing_inquiry_message_reads").select("message_id,reader_id,read_at")
+      .in("message_id", loadedMessages.map(item => item.id));
+    if (readsError) throw readsError;
+    const readRows = (existingReads ?? []) as MessageRead[];
+    const alreadyRead = new Set(readRows.filter(item => item.reader_id === currentReaderId).map(item => item.message_id));
+    const incomingUnread = loadedMessages.filter(item => item.sender_id !== currentReaderId && !alreadyRead.has(item.id));
+    if (incomingUnread.length) {
+      const { error: markError } = await supabase.from("listing_inquiry_message_reads").upsert(
+        incomingUnread.map(item => ({ message_id: item.id, reader_id: currentReaderId })),
+        { onConflict: "message_id,reader_id", ignoreDuplicates: true }
+      );
+      if (markError) throw markError;
+      const { data: refreshedReads, error: refreshError } = await supabase
+        .from("listing_inquiry_message_reads").select("message_id,reader_id,read_at")
+        .in("message_id", loadedMessages.map(item => item.id));
+      if (refreshError) throw refreshError;
+      setMessageReads((refreshedReads ?? []) as MessageRead[]);
+    } else {
+      setMessageReads(readRows);
+    }
+  }, [params.id, accountId]);
 
   useEffect(() => {
     let active = true;
@@ -56,7 +85,7 @@ export default function InquiryConversationPage() {
             .eq("id", data.id).is("read_at", null);
           if (readError) throw readError;
         }
-        await loadMessages();
+        await loadMessages(user.id);
       } catch (e) {
         if (active) setNotice(e instanceof Error ? e.message : "会話を読み込めませんでした。");
       } finally {
@@ -73,6 +102,9 @@ export default function InquiryConversationPage() {
     const channel = supabase.channel("inquiry-conversation-" + inquiry.id)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "listing_inquiry_messages", filter: "inquiry_id=eq." + inquiry.id }, () => {
         void loadMessages().catch(() => setNotice("新着メッセージを取得できませんでした。再読み込みしてください。"));
+      })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "listing_inquiry_message_reads" }, () => {
+        void loadMessages(accountId).catch(() => setNotice("既読状態を更新できませんでした。再読み込みしてください。"));
       }).subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [accountId, inquiry, loadMessages]);
@@ -87,7 +119,7 @@ export default function InquiryConversationPage() {
         .insert({ inquiry_id: inquiry.id, sender_id: accountId, body });
       if (error) throw error;
       setDraft("");
-      await loadMessages();
+      await loadMessages(accountId);
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "メッセージを送信できませんでした。");
     } finally { setSending(false); }
@@ -116,6 +148,7 @@ export default function InquiryConversationPage() {
             {messages.map(message => <article className="inquiry-card" key={message.id}>
               <div className="inquiry-meta"><b>{message.sender_id === accountId ? "あなた" : "相手"}</b><span className="muted">{new Date(message.created_at).toLocaleString("ja-JP")}</span></div>
               <p className="detail-description">{message.body}</p>
+              {message.sender_id === accountId && messageReads.some(read => read.message_id === message.id && read.reader_id !== accountId) && <small className="muted">既読</small>}
             </article>)}
           </div>
           <form className="listing-form inquiry-form" onSubmit={sendMessage}>
