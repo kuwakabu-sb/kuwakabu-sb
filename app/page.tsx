@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { createClient } from "../client";
 
-type Mode = "login" | "signup";
+type Mode = "login" | "signup";\ntype PreviewListing = { id: string; title: string; category: string; species: string | null; price: number; photo_url: string };
 
 export default function Home() {
   const [mode, setMode] = useState<Mode>("signup");
@@ -16,7 +16,7 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("すべて");
+  const [category, setCategory] = useState("すべて");\n  const [recentListings, setRecentListings] = useState<PreviewListing[]>([]);\n  const [marketLoading, setMarketLoading] = useState(true);\n\n  useEffect(() => {\n    let active = true;\n    async function loadRecent() {\n      try {\n        const { data, error } = await createClient().from("listings")\n          .select("id,title,category,species,price,photo_url")\n          .eq("status", "approved").order("created_at", { ascending: false }).limit(6);\n        if (error) throw error;\n        if (active) setRecentListings((data ?? []) as PreviewListing[]);\n      } catch { /* The listing page shows setup errors if the database is unavailable. */ }\n      finally { if (active) setMarketLoading(false); }\n    }\n    loadRecent();\n    return () => { active = false; };\n  }, []);\n\n  const visibleListings = recentListings.filter(item => category === "すべて" || item.category === category);
 
   async function handleAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -59,7 +59,7 @@ export default function Home() {
         <div className="section-heading"><div><p className="eyebrow">MARKETPLACE</p><h2>商品を探す</h2></div><span className="muted">KUWAKABU SB</span></div>
         <div className="searchbar"><span aria-hidden="true">⌕</span><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="種類・産地・商品名で検索" aria-label="商品を検索" /><Link className="button gold" href={"/listings?q="+encodeURIComponent(search)}>検索</Link></div>
         <div className="category-list">{categories.map((item) => <button key={item} className={category === item ? "category active" : "category"} onClick={() => setCategory(item)}>{item}</button>)}</div>
-        <div className="empty-market"><div className="empty-icon">✧</div><h3>昆虫マーケット</h3><p>掲載中の商品を探したり、あなたの商品を出品できます。</p><div className="actions centered"><Link className="button gold" href="/listings">商品一覧を見る</Link><Link className="button outline" href="/listings/new">出品する</Link></div></div>
+        {marketLoading ? <p className="muted">商品を読み込み中...</p> : visibleListings.length > 0 ? <div className="listing-grid home-listing-grid">{visibleListings.map(item => <Link className="listing-card" href={"/listings/"+item.id} key={item.id}><img src={item.photo_url} alt={item.title}/><div className="listing-info"><span className="listing-category">{item.category}</span><h2>{item.title}</h2>{item.species && <p className="muted">{item.species}</p>}<strong>¥{item.price.toLocaleString("ja-JP")}</strong></div></Link>)}</div> : <div className="empty-market"><div className="empty-icon">✧</div><h3>{recentListings.length === 0 ? "掲載中の商品はまだありません" : "このカテゴリの商品はありません"}</h3><p>最初の商品を出品して、マーケットを盛り上げましょう。</p><div className="actions centered"><Link className="button gold" href="/listings">商品一覧を見る</Link><Link className="button outline" href="/listings/new">出品する</Link></div></div>}
       </section>
       <section id="about" className="features">
         <article><small>01 / FIND</small><h2>見つける</h2><p>国産・外国産のクワガタやカブトムシを専門に探せる場所。</p></article>
