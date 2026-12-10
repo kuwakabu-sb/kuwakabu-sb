@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "next/link";\nimport { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createClient } from "../../client";
 
@@ -10,7 +10,7 @@ type Listing = {
 };
 
 export default function ListingsPage() {
-  const [items, setItems] = useState<Listing[]>([]);
+  const params = useSearchParams();\n  const [items, setItems] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [keyword, setKeyword] = useState("");
