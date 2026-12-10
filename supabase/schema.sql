@@ -30,9 +30,24 @@ create policy "Authenticated users can submit listings" on public.listings
   for insert to authenticated with check (auth.uid() = seller_id and status = 'pending_review');
 
 drop policy if exists "Sellers can edit pending listings" on public.listings;
-create policy "Sellers can edit pending listings" on public.listings
-  for update to authenticated using (auth.uid() = seller_id and status = 'pending_review')
-  with check (auth.uid() = seller_id and status = 'pending_review');
+drop policy if exists "Sellers can mark own approved listings sold" on public.listings;
+drop policy if exists "Admins can review listings" on public.listings;
+drop policy if exists "Owners and admins can update listings" on public.listings;
+create policy "Owners and admins can update listings" on public.listings
+  for update to authenticated
+  using (
+    ((select auth.uid()) = seller_id and status in ('pending_review','approved'))
+    or (((select auth.jwt())->'app_metadata'->>'role') = 'admin' and status = 'pending_review')
+  )
+  with check (
+    ((select auth.uid()) = seller_id and status in ('pending_review','sold'))
+    or (((select auth.jwt())->'app_metadata'->>'role') = 'admin' and status in ('approved','rejected'))
+  );
+
+drop policy if exists "Sellers can delete pending listings" on public.listings;
+create policy "Sellers can delete pending listings" on public.listings
+  for delete to authenticated
+  using ((select auth.uid()) = seller_id and status = 'pending_review');
 
 -- Public product photos. Uploads are restricted to a user's own folder.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
