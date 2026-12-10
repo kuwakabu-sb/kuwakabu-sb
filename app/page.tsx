@@ -80,10 +80,10 @@ export default function Home() {
       const supabase = createClient();
       if (mode === "signup") {
         const { data, error } = await supabase.auth.signUp({
-          email,
+          email: email.trim(),
           password,
           options: {
-            data: { nickname },
+            data: { nickname: nickname.trim() },
             emailRedirectTo: `${window.location.origin}/auth/callback?next=/mypage`,
           },
         });
