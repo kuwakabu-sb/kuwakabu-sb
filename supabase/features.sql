@@ -59,6 +59,17 @@ create policy "Admins update alerts" on public.admin_alerts for update to authen
 using (((select auth.jwt())->'app_metadata'->>'role') = 'admin')
 with check (((select auth.jwt())->'app_metadata'->>'role') = 'admin');
 
+
+-- Index foreign keys and the lookup paths used by favorites, reports and alerts.
+create index if not exists listing_favorites_listing_id_idx
+  on public.listing_favorites (listing_id);
+create index if not exists listing_reports_reporter_id_idx
+  on public.listing_reports (reporter_id);
+create index if not exists admin_alerts_listing_id_idx
+  on public.admin_alerts (listing_id);
+create index if not exists listings_category_status_price_idx
+  on public.listings (category, status, price);
+
 -- Keep the privileged alert writer in a non-exposed schema.
 create schema if not exists private;
 revoke all on schema private from public, anon, authenticated;
