@@ -115,6 +115,24 @@ export default function OrderDetailPage() {
     }
   }
 
+  async function cancelPendingOrder() {
+    if (!order || order.order_status !== "pending_seller_acceptance") return;
+    if (!window.confirm("出品者の承認前の購入申請を取り消しますか？")) return;
+    setActionBusy(true);
+    setActionMessage("");
+    try {
+      const { error } = await createClient().rpc("cancel_pending_marketplace_order", {
+        p_order_id: order.id,
+      });
+      if (error) throw error;
+      window.location.reload();
+    } catch (e) {
+      setActionMessage(e instanceof Error ? e.message : "購入申請を取り消せませんでした。");
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
   async function updateOrder(action: "accept" | "reject" | "ship" | "complete") {
     if (!order) return;
     setActionBusy(true);
@@ -162,7 +180,10 @@ export default function OrderDetailPage() {
           {order.tracking_number && <div className="profile-line"><span>追跡番号</span><b>{order.tracking_number}</b></div>}
           {order.buyer_note && <div className="profile-line"><span>購入者メモ</span><b>{order.buyer_note}</b></div>}
           <p className="form-hint">注文申請を記録しました。現在はPayPay決済と配送会社の着払い集金が未接続です。この画面から支払いは行われません。</p>
-          {userId === order.buyer_id && order.order_status === "pending_seller_acceptance" && <p className="form-hint">出品者の承認をお待ちください。</p>}
+          {userId === order.buyer_id && order.order_status === "pending_seller_acceptance" && <div className="inquiry-panel">
+            <p className="form-hint">出品者の承認をお待ちください。承認前であれば、購入申請を取り消して商品を再び購入可能な状態に戻せます。</p>
+            <button className="button outline full" disabled={actionBusy} onClick={cancelPendingOrder}>購入申請を取り消す</button>
+          </div>}
           {userId === order.seller_id && order.order_status === "pending_seller_acceptance" && <div className="inquiry-panel">
             <h3>購入申請への対応</h3>
             <div className="actions">
