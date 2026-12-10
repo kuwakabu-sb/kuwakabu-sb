@@ -100,7 +100,7 @@ Vercelの Project Settings > Environment Variables に Supabase URL と publisha
 
 - 現在のVercelチームはHobbyプランです。Vercelの利用規約ではHobbyは個人・非商用利用に限定されています。運営手数料を徴収するマーケットプレイスとして商用運営を始める前に、Vercel Pro以上への変更、またはVercelからの明示的な利用可否確認が必要です。プラン変更は費用が発生するため、運営者の承認なしに実施しません。参照：[Vercel Terms of Service](https://vercel.com/legal/terms)、[Hobby Plan](https://vercel.com/docs/plans/hobby)
 - 現在のSupabase組織はFreeプランです。Security Advisorの漏洩パスワード保護はPro以上で利用可能なため、Freeプランのままでは有効化できません。Supabase Proへ変更するか、Freeプランで利用可能なパスワード長・複雑性要件を設定し、警告を残したまま運用判断する必要があります。参照：[Supabase Password Security](https://supabase.com/docs/guides/auth/password-security)
-- 2026年12月11日時点で、GitHub `main` の最新コミット（`1c745e823c6f8d8d53f6b115344a7fed57764181`）はVercelのProductionデプロイで `READY` を確認済みです。公開確認用のURLは `https://kuwakabu-sb.vercel.app` です。
+- 2026年12月11日時点で、Vercel Productionデプロイの状態 `READY` と公開URL `https://kuwakabu-sb.vercel.app` を確認済みです。最新の確認結果と未完了項目は [公開前チェックリスト](docs/LAUNCH_READINESS.md) を参照してください。
 - Vercelには同じGitHubリポジトリに接続されたプロジェクトが2つ存在します。`kuwakabu-sb` を公開確認用の正規プロジェクト（Node.js 24.x、Productionドメイン `kuwakabu-sb.vercel.app`）として扱います。`kuwakabu-sb-sfd9` にも同じコミットのProductionデプロイがありますが、SSO保護が有効で一般公開テストに向きません。どちらのプロジェクトも削除・統合していません。
 
 ## 重要：まだ実装していないもの・公開前に必要なこと
