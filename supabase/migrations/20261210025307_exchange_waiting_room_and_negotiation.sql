@@ -1,0 +1,218 @@
+
+-- Exchange waiting room: candidate selection, private negotiation, failure and completion.
+alter table public.exchange_requests
+  drop constraint if exists exchange_requests_status_check;
+alter table public.exchange_requests
+  add constraint exchange_requests_status_check
+  check (status in ('pending','negotiating','failed','not_selected','cancelled','completed'));
+
+drop index if exists public.exchange_requests_one_pending_per_user;
+create unique index exchange_requests_one_open_request_per_user
+  on public.exchange_requests(listing_id, requester_id)
+  where status in ('pending','negotiating');
+
+create unique index if not exists exchange_requests_one_negotiation_per_listing
+  on public.exchange_requests(listing_id)
+  where status = 'negotiating';
+
+alter table public.exchange_requests
+  add column if not exists selected_at timestamptz,
+  add column if not exists completed_at timestamptz,
+  add column if not exists failed_at timestamptz;
+
+drop policy if exists "Owners can respond to exchange requests" on public.exchange_requests;
+drop policy if exists "Requesters can cancel exchange requests" on public.exchange_requests;
+revoke update on public.exchange_requests from anon, authenticated;
+
+drop policy if exists "Exchange participants can read chat" on public.exchange_messages;
+drop policy if exists "Exchange participants can send chat" on public.exchange_messages;
+create policy "Selected exchange participants can read chat"
+on public.exchange_messages for select to authenticated
+using (
+  exists (
+    select 1 from public.exchange_requests er
+    where er.id = exchange_messages.exchange_request_id
+      and (er.owner_id = (select auth.uid()) or er.requester_id = (select auth.uid()))
+      and er.status in ('negotiating','failed','completed')
+  )
+);
+create policy "Only negotiating participants can send chat"
+on public.exchange_messages for insert to authenticated
+with check (
+  sender_id = (select auth.uid())
+  and exists (
+    select 1 from public.exchange_requests er
+    where er.id = exchange_messages.exchange_request_id
+      and (er.owner_id = (select auth.uid()) or er.requester_id = (select auth.uid()))
+      and er.status = 'negotiating'
+  )
+);
+
+create or replace function public.select_exchange_candidate(p_request_id uuid)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_listing_id uuid;
+  v_owner_id uuid;
+  v_status text;
+  v_listing_owner uuid;
+begin
+  if auth.uid() is null then
+    raise exception 'ログインが必要です。';
+  end if;
+
+  select er.listing_id into v_listing_id
+  from public.exchange_requests er
+  where er.id = p_request_id;
+  if v_listing_id is null then
+    raise exception '交換申請が見つかりません。';
+  end if;
+
+  perform 1 from public.listings l
+  where l.id = v_listing_id
+  for update;
+
+  select er.owner_id, er.status into v_owner_id, v_status
+  from public.exchange_requests er
+  where er.id = p_request_id
+  for update;
+
+  select l.seller_id into v_listing_owner
+  from public.listings l
+  where l.id = v_listing_id and l.status = 'approved'
+    and l.listing_type in ('trade','both');
+
+  if v_listing_owner is null or v_listing_owner <> auth.uid() or v_owner_id <> auth.uid() then
+    raise exception 'この交換候補を選ぶ権限がありません。';
+  end if;
+  if v_status <> 'pending' then
+    raise exception 'この候補は選択できる状態ではありません。';
+  end if;
+  if exists (
+    select 1 from public.exchange_requests er
+    where er.listing_id = v_listing_id and er.status = 'negotiating'
+  ) then
+    raise exception 'すでに別の希望者と交渉中です。';
+  end if;
+
+  update public.exchange_requests
+  set status = 'negotiating', selected_at = now(), updated_at = now()
+  where id = p_request_id and status = 'pending';
+
+  if not found then
+    raise exception '候補の選択に失敗しました。再読み込みしてください。';
+  end if;
+  return p_request_id;
+end;
+$$;
+
+create or replace function public.fail_exchange_negotiation(p_request_id uuid)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_listing_id uuid;
+begin
+  if auth.uid() is null then
+    raise exception 'ログインが必要です。';
+  end if;
+  select er.listing_id into v_listing_id
+  from public.exchange_requests er
+  where er.id = p_request_id
+    and (er.owner_id = auth.uid() or er.requester_id = auth.uid())
+    and er.status = 'negotiating'
+  for update;
+  if v_listing_id is null then
+    raise exception '交渉中の交換が見つからないか、操作する権限がありません。';
+  end if;
+  update public.exchange_requests
+  set status = 'failed', failed_at = now(), updated_at = now()
+  where id = p_request_id and status = 'negotiating';
+  return p_request_id;
+end;
+$$;
+
+create or replace function public.complete_exchange(p_request_id uuid)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_listing_id uuid;
+  v_owner_id uuid;
+begin
+  if auth.uid() is null then
+    raise exception 'ログインが必要です。';
+  end if;
+  select er.listing_id, er.owner_id into v_listing_id, v_owner_id
+  from public.exchange_requests er
+  where er.id = p_request_id and er.status = 'negotiating'
+  for update;
+  if v_listing_id is null or v_owner_id <> auth.uid() then
+    raise exception '交渉中の交換を完了できる権限がありません。';
+  end if;
+
+  update public.exchange_requests
+  set status = 'completed', completed_at = now(), updated_at = now()
+  where id = p_request_id and status = 'negotiating';
+
+  update public.exchange_requests
+  set status = 'not_selected', updated_at = now()
+  where listing_id = v_listing_id and status = 'pending';
+  return p_request_id;
+end;
+$$;
+
+create or replace function public.cancel_exchange_request(p_request_id uuid)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'ログインが必要です。';
+  end if;
+  update public.exchange_requests
+  set status = 'cancelled', updated_at = now()
+  where id = p_request_id and requester_id = auth.uid() and status = 'pending';
+  if not found then
+    raise exception '取り消せる交換申請が見つかりません。';
+  end if;
+  return p_request_id;
+end;
+$$;
+
+create or replace function public.get_exchange_interest_counts(p_listing_ids uuid[])
+returns table(listing_id uuid, interest_count bigint)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select er.listing_id, count(*)::bigint
+  from public.exchange_requests er
+  join public.listings l on l.id = er.listing_id
+  where l.status = 'approved'
+    and er.status in ('pending','negotiating')
+    and er.listing_id = any(coalesce(p_listing_ids, array[]::uuid[]))
+  group by er.listing_id;
+$$;
+
+revoke all on function public.select_exchange_candidate(uuid) from public, anon;
+revoke all on function public.fail_exchange_negotiation(uuid) from public, anon;
+revoke all on function public.complete_exchange(uuid) from public, anon;
+revoke all on function public.cancel_exchange_request(uuid) from public, anon;
+grant execute on function public.select_exchange_candidate(uuid) to authenticated;
+grant execute on function public.fail_exchange_negotiation(uuid) to authenticated;
+grant execute on function public.complete_exchange(uuid) to authenticated;
+grant execute on function public.cancel_exchange_request(uuid) to authenticated;
+
+revoke all on function public.get_exchange_interest_counts(uuid[]) from public;
+grant execute on function public.get_exchange_interest_counts(uuid[]) to anon, authenticated;
