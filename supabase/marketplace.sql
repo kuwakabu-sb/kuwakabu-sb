@@ -47,3 +47,7 @@ create policy "Sellers can mark own approved listings sold"
   on public.listings for update to authenticated
   using (auth.uid() = seller_id and status = 'approved')
   with check (auth.uid() = seller_id and status = 'sold');
+
+-- Restrict inquiry updates to the read marker only.
+revoke update on public.listing_inquiries from authenticated;
+grant update (read_at) on public.listing_inquiries to authenticated;
