@@ -26,8 +26,26 @@ function authErrorMessage(error: unknown, mode: Mode) {
       return "パスワードが弱すぎます。別のパスワードを設定してください。";
     case "email_address_invalid":
       return "メールアドレスの形式を確認してください。";
-    default:
-      return authError?.message || (mode === "signup" ? "新規登録に失敗しました。入力内容と認証設定を確認してください。" : "ログインに失敗しました。入力内容を確認してください。");
+    case "email_exists":
+      return "このメールアドレスはすでに登録されています。ログインをお試しください。";
+    case "over_request_rate_limit":
+    case "request_timeout":
+      return "リクエストが集中しているか、通信に時間がかかっています。少し待ってから再度お試しください。";
+    case "same_password":
+      return "現在と同じパスワードは設定できません。別のパスワードを入力してください。";
+    case "validation_failed":
+      return "入力内容を確認してください。メールアドレスやパスワードの形式が正しくない可能性があります。";
+    case "unexpected_failure":
+      return "認証サービスで一時的な問題が発生しました。時間をおいて再度お試しください。";
+    default: {
+      const message = authError?.message?.toLowerCase() ?? "";
+      if (message.includes("fetch") || message.includes("network") || message.includes("failed to connect")) {
+        return "通信に失敗しました。インターネット接続を確認して、もう一度お試しください。";
+      }
+      return mode === "signup"
+        ? "新規登録に失敗しました。入力内容を確認して、時間をおいて再度お試しください。"
+        : "ログインに失敗しました。メールアドレスとパスワードを確認してください。";
+    }
   }
 }
 
@@ -132,7 +150,7 @@ export default function Home() {
       if (error) throw error;
       setMessage("確認メールの再送を受け付けました。メールが届かない場合は、迷惑メールフォルダも確認してください。");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "確認メールを再送できませんでした。時間をおいて再度お試しください。");
+      setMessage(authErrorMessage(error, "signup"));
     } finally {
       setBusy(false);
     }
@@ -152,7 +170,7 @@ export default function Home() {
       if (error) throw error;
       setMessage("パスワード再設定のリクエストを受け付けました。登録メールアドレスをご確認ください。");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "再設定メールを送信できませんでした。時間をおいて再度お試しください。");
+      setMessage(authErrorMessage(error, "login"));
     } finally {
       setBusy(false);
     }
