@@ -44,7 +44,7 @@ export default function MyPage() {
         .eq("seller_id", user.id).order("created_at", { ascending: false }).limit(50),
     ]);
     if (error) throw error;
-    if (inquiryError && !inquiryError.message.includes("listing_inquiries")) throw inquiryError;
+    if (inquiryError) setMessage("お問い合わせ受信箱の設定が未完了です。Supabaseで supabase/marketplace.sql を実行してください。");
     setEmail(user.email ?? "");
     setNickname(user.user_metadata?.nickname ?? "会員");
     setIsAdmin(user.app_metadata?.role === "admin");
