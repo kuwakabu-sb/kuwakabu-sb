@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import type { FormEvent } from "react";
 import { createClient } from "../../../client";
 
 type Inquiry = {
@@ -70,7 +71,7 @@ export default function InquiryConversationPage() {
     return () => { void supabase.removeChannel(channel); };
   }, [accountId, inquiry, loadMessages]);
 
-  async function sendMessage(event: React.FormEvent<HTMLFormElement>) {
+  async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const body = draft.trim();
     if (!inquiry || !body || body.length > 2000) return;
