@@ -46,7 +46,7 @@ export default function Home() {
     <main><div className="shell">
       <header className="topbar">
         <a className="brand" href="#"><span className="mark">K</span><span>KUWAKABU <b>SB</b></span></a>
-        <nav><a href="#market">商品を探す</a><a href="#about">サービス案内</a><button className="button outline nav-button" onClick={() => { setMode("login"); setShowAuth(true); }}>ログイン</button></nav>
+        <nav><a href="#market">商品を探す</a><a href="#about">サービス案内</a><Link href="/mypage">マイページ</Link><button className="button outline nav-button" onClick={() => { setMode("login"); setShowAuth(true); }}>ログイン</button></nav>
       </header>
       <section className="hero">
         <p className="eyebrow">KUWAKABU SELL &amp; BUY</p>
