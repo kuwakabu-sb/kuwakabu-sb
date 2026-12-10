@@ -82,7 +82,7 @@ export default function MyPage() {
     const { data: feeData, error: feeError } = await supabase.from("platform_fee_ledger")
       .select("id,fee_kind,base_amount,fee_amount,created_at,order_id,exchange_request_id")
       .eq("payer_id", user.id).eq("status", "due")
-      .order("created_at", { ascending: false }).limit(50);
+      .order("created_at", { ascending: false });
     if (feeError) setMessage("未払い手数料を読み込めませんでした。");
     const inquirySelect = "id,listing_id,buyer_id,message,created_at,read_at,seller_reply,replied_at,listings(title)";
     const [{ data, error }, { data: inquiryData, error: inquiryError }, { data: sentData, error: sentError }, { data: receivedOrderData, error: receivedOrderError }, { data: sentOrderData, error: sentOrderError }] = await Promise.all([
