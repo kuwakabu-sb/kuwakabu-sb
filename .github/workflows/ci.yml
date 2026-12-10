@@ -18,6 +18,6 @@ jobs:
       - name: Report dependency vulnerabilities
         run: |
           npm audit --json > npm-audit.json || true
-          node -e 'const a=require("./npm-audit.json"); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(`${v.severity}: ${name} (direct=${v.isDirect}, range=${v.range}, fix=${JSON.stringify(v.fixAvailable)})`); console.log("Summary:", JSON.stringify(a.metadata?.vulnerabilities || {}))'
+          node -e 'const a=require("./npm-audit.json"); for (const [name,v] of Object.entries(a.vulnerabilities || {})) { console.log(`${v.severity}: ${name} (direct=${v.isDirect}, range=${v.range}, fix=${JSON.stringify(v.fixAvailable)})`); for (const adv of v.via || []) if (typeof adv === "object") console.log("  advisory:", JSON.stringify({title:adv.title,url:adv.url,range:adv.range,cwe:adv.cwe,cvss:adv.cvss?.score})); if (v.effects?.length) console.log("  affects:", v.effects.join(", ")); } console.log("Summary:", JSON.stringify(a.metadata?.vulnerabilities || {}))'
       - run: npm run lint
       - run: npm run build
