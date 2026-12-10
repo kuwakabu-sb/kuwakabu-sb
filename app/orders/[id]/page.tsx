@@ -29,6 +29,8 @@ export default function OrderDetailPage() {
   const params = useParams<{ id: string }>();
   const [order, setOrder] = useState<Order | null>(null);
   const [userId, setUserId] = useState("");
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [collectionReference, setCollectionReference] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [actionBusy, setActionBusy] = useState(false);
@@ -51,7 +53,7 @@ export default function OrderDetailPage() {
         if (!user) throw new Error("注文の確認にはログインが必要です。");
         if (orderError) throw orderError;
         if (data.buyer_id !== user.id && data.seller_id !== user.id) throw new Error("この注文を確認する権限がありません。");
-        if (active) { setUserId(user.id); setOrder(data as Order); }
+        if (active) { setUserId(user.id); setIsAdmin(user.app_metadata?.role === "admin"); setOrder(data as Order); }
       } catch (e) {
         if (active) setError(e instanceof Error ? e.message : "注文を読み込めませんでした。");
       } finally {
@@ -61,6 +63,24 @@ export default function OrderDetailPage() {
     void load();
     return () => { active = false; };
   }, [params.id]);
+
+  async function confirmCodCollection() {
+    if (!order) return;
+    setActionBusy(true);
+    setActionMessage("");
+    try {
+      const { error } = await createClient().rpc("admin_confirm_cod_collection", {
+        p_order_id: order.id,
+        p_collection_reference: collectionReference.trim(),
+      });
+      if (error) throw error;
+      window.location.reload();
+    } catch (e) {
+      setActionMessage(e instanceof Error ? e.message : "着払い集金を確認できませんでした。");
+    } finally {
+      setActionBusy(false);
+    }
+  }
 
   async function updateOrder(action: "accept" | "reject" | "ship" | "complete") {
     if (!order) return;
@@ -127,6 +147,11 @@ export default function OrderDetailPage() {
           {userId === order.buyer_id && order.order_status === "shipped" && order.payment_status === "confirmed" && <button className="button gold full" disabled={actionBusy} onClick={() => updateOrder("complete")}>受取を確認して取引完了</button>}
           {userId === order.buyer_id && order.order_status === "shipped" && order.payment_status === "cod_collected" && <button className="button gold full" disabled={actionBusy} onClick={() => updateOrder("complete")}>受取を確認して取引完了</button>}
           {userId === order.buyer_id && order.order_status === "shipped" && order.payment_method === "cod" && order.payment_status === "cod_pending" && <p className="form-hint">配送会社の着払い集金確認後、受取完了操作ができるようになります。</p>}
+          {isAdmin && order.order_status === "shipped" && order.payment_method === "cod" && order.payment_status === "cod_pending" && <section className="inquiry-panel">
+            <h3>着払いの集金確認（管理者）</h3>
+            <label>配送会社の集金確認番号<input value={collectionReference} onChange={e => setCollectionReference(e.target.value)} maxLength={120} placeholder="追跡番号・集金伝票番号など" /></label>
+            <button className="button gold full" disabled={actionBusy || !collectionReference.trim()} onClick={confirmCodCollection}>集金済みとして記録</button>
+          </section>}
           {actionMessage && <p className="notice" role="status">{actionMessage}</p>}
           <div className="actions"><Link className="button outline" href={"/listings/" + order.listing_id}>商品ページ</Link><Link className="button gold" href="/mypage">マイページ</Link></div>
         </section>
