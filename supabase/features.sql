@@ -128,8 +128,8 @@ begin
   if (old.seller_id = (select auth.uid())) then
     if old.status = 'pending_review' and new.status <> 'pending_review' then
       raise exception '審査中の出品ステータスは変更できません。';
-    elsif old.status = 'approved' and new.status not in ('approved','sold') then
-      raise exception '掲載中の商品は掲載中または売却済みにのみ変更できます。';
+    elsif old.status = 'approved' and new.status not in ('pending_review','approved','sold') then
+      raise exception '掲載中の商品は再審査中、掲載中または売却済みにのみ変更できます。';
     elsif old.status not in ('pending_review','approved') then
       raise exception 'この商品は編集できません。';
     end if;
