@@ -16,6 +16,9 @@ create index if not exists listing_inquiries_seller_idx
 create index if not exists listing_inquiries_buyer_idx
   on public.listing_inquiries(buyer_id, created_at desc);
 
+alter table public.listing_inquiries add column if not exists seller_reply text check (seller_reply is null or char_length(seller_reply) between 1 and 2000);
+alter table public.listing_inquiries add column if not exists replied_at timestamptz;
+
 alter table public.listing_inquiries enable row level security;
 
 drop policy if exists "Buyers can send inquiries for active listings" on public.listing_inquiries;
