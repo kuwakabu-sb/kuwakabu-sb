@@ -82,8 +82,8 @@ Supabase Dashboard → Authentication → URL Configuration
 
 ## ホスティング・費用の制約
 
-- 現在のVercelチームはHobbyプラン。Vercelの規約ではHobbyは個人・非商用利用に限定される。3%手数料を徴収する商用マーケットとして運営する前に、商用利用可能なプランまたは別ホスティングへ移行する必要がある。Pro等は有料なので、承認なしに変更しない。
-- 無料運用を維持するなら、商用利用を許す無料ホスティング候補を比較し、アカウント接続・デプロイ・環境変数・独自ドメイン・運用制限を確認してから移行する。現時点でCloudflare等への移行は行っていない。
+- 現在のVercelチームはHobbyプランであり、商用マーケット運営には適合しない。`netlify.toml` を追加してNetlify Freeへの移行準備を行った。Netlify公式はFreeプランの商用利用可・Next.js SSR対応を明記しているが、300 credits/月の上限がある。Netlifyへの接続・環境変数登録・Deploy Preview検証・DNS切替は未実施。
+- Netlify Freeへの切替は、所有者がNetlifyアカウントを接続し、Supabaseの公開環境変数を登録してDeploy Previewを実地検証した後に行う。現行Vercel Productionは切替完了まで残す。
 - Supabase FreeとGitHub無料枠を前提とし、有料SMTP、API、ドメイン、DBプロジェクトを無断で追加しない。
 
 ### 無料ホスティング候補の追加調査（2026-12-11）
