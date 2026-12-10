@@ -211,7 +211,7 @@ export default function Home() {
         <article><small>02 / SELL</small><h2>出品する</h2><p>成虫・幼虫・卵・飼育用品。写真を添えて出品できます。</p></article>
         <article><small>03 / CONNECT</small><h2>つながる</h2><p>昆虫好き同士で情報を交換し、安心できる取引を目指します。</p></article>
       </section>
-      <footer><span>© KUWAKABU SB</span><span>クワガタ・カブトムシ専門マーケットプレイス</span><Link href="/terms">利用規約</Link></footer>
+      <footer><span>© KUWAKABU SB</span><span>クワガタ・カブトムシ専門マーケットプレイス</span><Link href="/terms">利用規約</Link><Link href="/privacy">プライバシーポリシー</Link></footer>
     </div>
     {showAuth && <div className="modal-backdrop" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setShowAuth(false); }}>
       <section className="auth-card modal-card" role="dialog" aria-modal="true" aria-labelledby="auth-title">
