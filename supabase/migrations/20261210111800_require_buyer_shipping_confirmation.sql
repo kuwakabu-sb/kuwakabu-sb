@@ -14,6 +14,7 @@ begin
   return new;
 end;
 $function$;
+revoke all on function private.reset_shipping_terms_confirmation() from public, anon, authenticated;
 
 drop trigger if exists reset_shipping_terms_confirmation
   on public.marketplace_orders;
@@ -38,6 +39,7 @@ begin
   return new;
 end;
 $function$;
+revoke all on function private.require_shipping_terms_confirmation() from public, anon, authenticated;
 
 drop trigger if exists require_shipping_terms_confirmation
   on public.marketplace_orders;
