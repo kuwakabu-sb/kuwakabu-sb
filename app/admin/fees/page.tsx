@@ -18,7 +18,9 @@ type Fee = {
   created_at: string;
   settled_at: string | null;
   settlement_reference: string | null;
-  settlement_note: string | null;\n  payment_reported_at: string | null;\n  payment_report_reference: string | null;
+  settlement_note: string | null;
+  payment_reported_at: string | null;
+  payment_report_reference: string | null;
 };
 
 const statusLabels: Record<string, string> = { due: "未収", paid: "支払済み", waived: "免除" };
@@ -135,7 +137,8 @@ export default function AdminFeesPage() {
           : <div className="inquiry-list">{fees.map(fee => <article className="inquiry-card" key={fee.id}>
             <div className="inquiry-meta"><b>{fee.fee_kind === "sale" ? "売買成立手数料" : "交換差額手数料"}</b><span className="muted">{new Date(fee.created_at).toLocaleString("ja-JP")}</span></div>
             <p>計算対象：¥{fee.base_amount.toLocaleString("ja-JP")} ／ 率：{(fee.rate_basis_points / 100).toFixed(1)}％</p>
-            <p>手数料：<b>¥{fee.fee_amount.toLocaleString("ja-JP")}</b> ／ 状態：{statusLabels[fee.status] ?? fee.status}</p>\n            {fee.payment_reported_at && <p className="form-hint">利用者の支払い報告：{new Date(fee.payment_reported_at).toLocaleString("ja-JP")} ／ 内容：{fee.payment_report_reference}</p>}
+            <p>手数料：<b>¥{fee.fee_amount.toLocaleString("ja-JP")}</b> ／ 状態：{statusLabels[fee.status] ?? fee.status}</p>
+            {fee.payment_reported_at && <p className="form-hint">利用者の支払い報告：{new Date(fee.payment_reported_at).toLocaleString("ja-JP")} ／ 内容：{fee.payment_report_reference}</p>}
             {fee.order_id && <Link className="button outline" href={"/orders/" + fee.order_id}>注文詳細</Link>}
             {fee.status === "due" ? <div className="auth-card">
               <label htmlFor={"fee-reference-" + fee.id}>入金確認番号・振込名義など（支払済み処理に必須）</label>
