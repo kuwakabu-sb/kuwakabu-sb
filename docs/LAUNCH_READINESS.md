@@ -85,6 +85,13 @@ Supabase Dashboard → Authentication → URL Configuration
 - 無料運用を維持するなら、商用利用を許す無料ホスティング候補を比較し、アカウント接続・デプロイ・環境変数・独自ドメイン・運用制限を確認してから移行する。現時点でCloudflare等への移行は行っていない。
 - Supabase FreeとGitHub無料枠を前提とし、有料SMTP、API、ドメイン、DBプロジェクトを無断で追加しない。
 
+### 無料ホスティング候補の追加調査（2026-12-11）
+
+- Netlify Free は公式料金ページで $0/月・300 credits/月のハード上限を掲示。公式Web Applications FAQはNext.jsのSSR対応と、Free planで商用利用可能であることを明記している。現時点でVercel Hobby（非商用限定）の代替候補として最有力。ただしクレジット上限、Functions/SSRの実使用量、Supabase環境変数、画像アップロード、Auth callback、独自ドメインなしの運用可否を移行前に検証する必要がある。
+- Cloudflare Workers Free は100,000 requests/day・CPU 10ms/request等の枠があるが、Next.jsのOpenNext互換性・実装変更量を別途検証する必要がある。現段階ではNetlifyより移行リスクが高い候補として保留。
+- Render Free Web Serviceは公式文書が本番アプリには使用しないよう明記しているため、常時利用するマーケットプレイス本番候補から除外。
+- いずれも新規アカウント作成、デプロイ、DNS変更、既存Vercel停止は未実施。ユーザーの明示承認なしに移行しない。
+
 ## 公式確認先
 
 - 消費者庁・特定商取引法ガイド：https://www.no-trouble.caa.go.jp/what/mailorder/
@@ -95,7 +102,7 @@ Supabase Dashboard → Authentication → URL Configuration
 - Supabase・漏洩パスワード保護：https://supabase.com/docs/guides/auth/password-security
 - PayPay・個人アカウントで商品代金を受け取れない案内：https://paypay.ne.jp/help-merchant/b0861/
 - PayPay加盟店規約：https://about.paypay.ne.jp/terms/merchant/rule/store/20260601/
-- Vercel利用規約：https://vercel.com/legal/terms
+- Netlify Free料金：https://www.netlify.com/pricing/\n- Netlify Web Apps FAQ（Next.js SSR・商用利用）：https://www.netlify.com/solutions/web-applications/\n- Cloudflare Workers Free limits：https://developers.cloudflare.com/workers/platform/limits/\n- Render Free service limitations：https://render.com/docs/free\n- Vercel利用規約：https://vercel.com/legal/terms
 - Vercel Hobbyプラン：https://vercel.com/docs/plans/hobby
 - Vercel商用利用ガイド：https://vercel.com/docs/limits/fair-use-guidelines#commercial-usage
 
