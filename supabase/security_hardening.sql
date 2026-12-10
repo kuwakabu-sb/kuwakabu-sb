@@ -1,7 +1,19 @@
 -- KUWAKABU SB security and RLS performance hardening
 -- Safe to run after schema.sql and marketplace.sql.
-grant select on public.listings to anon, authenticated;
-grant insert, update, delete on public.listings to authenticated;
+
+-- Keep Data API table grants narrow. RLS remains the row-level boundary.
+revoke all on table public.listings from anon, authenticated;
+grant select on table public.listings to anon, authenticated;
+grant insert, update, delete on table public.listings to authenticated;
+
+revoke all on table public.profiles from anon, authenticated;
+grant select on table public.profiles to anon, authenticated;
+grant update (nickname) on table public.profiles to authenticated;
+
+revoke all on table public.listing_inquiries from anon, authenticated;
+grant select, insert on table public.listing_inquiries to authenticated;
+grant update (read_at, seller_reply, replied_at) on public.listing_inquiries to authenticated;
+
 revoke execute on function public.handle_new_user() from public, anon, authenticated;
 create index if not exists listing_inquiries_listing_idx on public.listing_inquiries(listing_id);
 
