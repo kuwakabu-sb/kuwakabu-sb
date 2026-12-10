@@ -52,7 +52,9 @@ export default function MyPage() {
   const [sentExchanges, setSentExchanges] = useState<ExchangeRequest[]>([]);
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [feePaymentReferences, setFeePaymentReferences] = useState<Record<string, string>>({});
-  const [feeReportBusy, setFeeReportBusy] = useState<string | null>(null);\n  const [termsAccepted, setTermsAccepted] = useState(false);\n  const [termsBusy, setTermsBusy] = useState(false);
+  const [feeReportBusy, setFeeReportBusy] = useState<string | null>(null);
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [termsBusy, setTermsBusy] = useState(false);
   const [message, setMessage] = useState("");
 
   async function acceptCurrentTerms() {
