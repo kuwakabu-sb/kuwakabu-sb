@@ -5,7 +5,8 @@
 ## 現在の状態
 
 - PayPayの実決済は未接続。加盟店審査、APIキー、Secret、Webhook登録、決済状態の照合、マーケットプレイスの売上分配契約が未確認。
-- そのため購入画面のPayPayは「準備中」として選択不可にし、注文APIもPayPay指定を拒否する。PayPayを選んだだけで注文・支払済みになる経路は作らない。
+- そのため購入画面のPayPayは「準備中」として選択不可にし、注文APIとSupabaseの `create_marketplace_order` RPCの両方でPayPay指定を拒否する。DB側でも着払い以外の注文を拒否するため、ブラウザからRPCを直接呼び出してもPayPay注文を作成できない。PayPayを選んだだけで注文・支払済みになる経路は作らない。
+- DBガードは `supabase/migrations/20261210233250_block_unintegrated_paypay_order_rpc.sql` として本番適用・Git管理済み。認証ロールからのPayPay RPC呼び出しが `22023` で拒否されることをDB内テストで確認した。
 - 着払いも配送会社API未接続。現状の注文申請は支払いの発生を意味しない。
 
 ## PayPay公式資料から確認した接続要件
