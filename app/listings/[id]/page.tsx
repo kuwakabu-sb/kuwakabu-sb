@@ -91,7 +91,12 @@ export default function ListingDetailPage() {
             <p className="detail-price">¥{item.price.toLocaleString("ja-JP")}</p>
             <h3>商品説明</h3>
             <p className="detail-description">{item.description}</p>
-            <p className="form-hint">購入・決済機能は準備中です。購入を確約するものではありません。</p>
+            <section className="inquiry-panel">
+              <h2>お支払いについて</h2>
+              <p className="muted">クワカブSBの決済方針：PayPayまたは着払い。クレジットカード払いは取り扱いません。</p>
+              <p className="form-hint">売買成立時、出品者の売上から商品価格の3％をクワカブSBの販売手数料とする方針です。決済会社の費用を含む最終的な請求・精算方法は、決済機能の導入前に確定します。</p>
+              <p className="form-hint">現在、サイト内決済・購入確定機能はまだ準備中です。このページから代金を支払うことはできません。</p>
+            </section>
             {userId === item.seller_id ? <p className="notice">これはあなたの出品です。</p> :
               <section className="inquiry-panel">
                 <h2>出品者にお問い合わせ</h2>
