@@ -99,7 +99,7 @@ Vercelの Project Settings > Environment Variables に Supabase URL と publisha
 
 - 現在のVercelチームはHobbyプランです。Vercelの利用規約ではHobbyは個人・非商用利用に限定されています。運営手数料を徴収するマーケットプレイスとして商用運営を始める前に、Vercel Pro以上への変更、またはVercelからの明示的な利用可否確認が必要です。プラン変更は費用が発生するため、運営者の承認なしに実施しません。参照：[Vercel Terms of Service](https://vercel.com/legal/terms)、[Hobby Plan](https://vercel.com/docs/plans/hobby)
 - 現在のSupabase組織はFreeプランです。Security Advisorの漏洩パスワード保護はPro以上で利用可能なため、Freeプランのままでは有効化できません。Supabase Proへ変更するか、Freeプランで利用可能なパスワード長・複雑性要件を設定し、警告を残したまま運用判断する必要があります。参照：[Supabase Password Security](https://supabase.com/docs/guides/auth/password-security)
-- Vercelのデプロイ作成はHobbyチームの24時間あたり100件の上限に達しており、最新mainのPreview/Productionデプロイが一時的に作成できない状態です。上限解除後に最新mainのデプロイと本番反映を再確認します。
+- 以前はVercel Hobbyチームの24時間あたり100件のデプロイ上限に達していましたが、2026年12月10日の確認時点では新しいPreviewデプロイが `READY` になっており、デプロイ作成は再開しています。最新の本番反映は `main` ブランチのProductionデプロイで別途確認してください。
 
 ## 重要：まだ実装していないもの・公開前に必要なこと
 
