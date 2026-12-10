@@ -116,13 +116,13 @@ export default function Home() {
     <main><div className="shell">
       <header className="topbar">
         <a className="brand" href="#"><span className="mark">K</span><span>KUWAKABU <b>SB</b></span></a>
-        <nav><a href="#market">商品を探す</a><a href="#about">サービス案内</a><Link href="/mypage">マイページ</Link><button className="button outline nav-button" onClick={() => { setMode("login"); setShowAuth(true); }}>ログイン</button></nav>
+        <nav><a href="#market">商品を探す</a><Link href="/exchange">交換広場</Link><a href="#about">サービス案内</a><Link href="/mypage">マイページ</Link><button className="button outline nav-button" onClick={() => { setMode("login"); setShowAuth(true); }}>ログイン</button></nav>
       </header>
       <section className="hero">
         <p className="eyebrow">KUWAKABU SELL &amp; BUY</p>
         <h1>好きな一匹と、<br /><span>出会う場所。</span></h1>
         <p className="lead">クワガタ・カブトムシ専門の売買マーケットプレイス。<br />国産も外国産も、生体から飼育用品まで。</p>
-        <div className="actions"><button className="button gold" onClick={() => { setMode("signup"); setShowAuth(true); }}>無料ではじめる</button><a className="button outline" href="#market">出品・商品を見る</a></div>
+        <div className="actions"><button className="button gold" onClick={() => { setMode("signup"); setShowAuth(true); }}>無料ではじめる</button><a className="button outline" href="#market">出品・商品を見る</a><Link className="button outline" href="/exchange">交換する</Link></div>
         <p className="hero-note">昆虫好きがつながる、専門マーケット。</p>
       </section>
       <section id="market" className="market-section">
