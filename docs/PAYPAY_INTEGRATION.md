@@ -50,6 +50,25 @@
 
 値は未取得・未設定。ダミー値や推測値を登録しない。productionを有効にするのは、契約・審査・実機テスト・分配方法の確認後のみ。
 
+## 代替候補：Stripe Connect + PayPay（2026-12-11 調査）
+
+直接PayPay APIで出品者への売上分配を作り込む前に、Stripe Connectを優先候補として審査可否を確認する。
+
+- Stripe公式サポートは、日本のStripeアカウントでPayPayを受け付けられること、PayPayがConnectに対応すること、ConnectプラットフォームのPayPay有効化はStripe側から開始する必要があることを明記している。
+- Stripe公式Connectは、マーケットプレイス出品者のアカウント登録・本人確認・入金と、プラットフォーム手数料の徴収に対応する。StripeのAPIにはConnect専用の application_fee_amount がある。
+- Stripe公式ウォレット対応表では、PayPayのConnect利用は招待リクエストが必要とされている。したがって、対応が一般公開・自動承認されているとは扱わず、Stripeに個別審査を依頼する。
+- PayPayだけを有効にし、カード決済は決済手段一覧から有効化しない構成を検討できる。ただしConnectでPayPayのapplication feeと出品者への振込がクワカブSBのC2C生体売買モデルで承認されるか、Stripeから書面で確認するまで本番実装しない。
+- 想定フロー：出品者がStripe Connected Accountを開設・本人確認 → 購入者がPayPayで決済 → Stripe側で決済完了を検証 → 商品価格の3%（送料除外）を application_fee_amount として運営に帰属させ、残額を出品者へ送金。返金・取消・チャージバック・Stripe決済手数料の負担者も契約前に決める。
+- 日本のStripeアカウント有効化には事業情報・本人確認・入金用銀行口座が必要。PayPay審査では商品・価格・画像、ログインを含む決済フロー資料、「特定商取引法に基づく表記」ページ、事業者情報の一致などが求められる。クワカブSBはログイン必須のC2Cマーケットなので、審査用アカウントと画面遷移資料も必要になる。
+- 未成年者が契約主体となる場合は、法定代理人の同意・関与とStripe/PayPayの契約要件を先に確認する。本人確認や事業者情報を他人名義で偽装しない。銀行口座・本人確認・契約資格が揃わない間は本番決済を有効にしない。
+
+### Stripe公式資料
+- 日本のStripeアカウントでPayPayを受け付ける（Connect審査）：https://support.stripe.com/questions/accepting-paypay-payments-for-japan-based-stripe-accounts?locale=ja-JP
+- Stripe Connect マーケットプレイス：https://stripe.com/jp/connect/marketplaces
+- PayPayのConnect対応表（招待リクエスト注記）：https://docs.stripe.com/payments/wallets?locale=ja-JP
+- 日本のStripeアカウント開始要件：https://support.stripe.com/questions/getting-started-with-stripe-a-guide-for-users-in-japan?locale=ja-JP
+- Connect application_fee_amount：https://docs.stripe.com/api/payment_intents/capture
+
 ## 次に必要な外部作業
 
 - PayPayオンライン決済の申込み窓口に、C2Cマーケットプレイスであること、出品者と購入者が個人であること、運営3%を控除したいこと、売上を出品者へ分配したいことを明示して、取扱可否と必要契約を確認する。
