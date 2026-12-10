@@ -35,7 +35,7 @@ export default function ListingDetailPage() {
   const [exchangeMessage, setExchangeMessage] = useState("");
   const [exchangeBusy, setExchangeBusy] = useState(false);
   const [exchangeCount, setExchangeCount] = useState(0);
-  const [paymentMethod, setPaymentMethod] = useState<"paypay" | "cod">("paypay");
+  const [paymentMethod, setPaymentMethod] = useState<"paypay" | "cod">("cod");
   const [purchaseBusy, setPurchaseBusy] = useState(false);
   const [purchaseMessage, setPurchaseMessage] = useState("");
 
@@ -221,12 +221,12 @@ export default function ListingDetailPage() {
               <p className="muted">支払い方法を選んで、出品者へ購入申請を送れます。クレジットカード払いはありません。</p>
               <label>支払い方法
                 <select value={paymentMethod} onChange={e => setPaymentMethod(e.target.value as "paypay" | "cod")}>
-                  <option value="paypay">PayPay</option>
+                  <option value="paypay" disabled>PayPay（準備中・現在利用不可）</option>
                   <option value="cod">着払い（代金引換）</option>
                 </select>
               </label>
               <p className="form-hint">商品価格：¥{item.price.toLocaleString("ja-JP")} ／ 運営手数料予定額：¥{Math.round(item.price * 0.03).toLocaleString("ja-JP")}（商品価格の3％・送料別）</p>
-              <p className="form-hint">注文申請後、出品者の承認を待ちます。PayPayの実決済接続および配送会社の着払い連携はまだ未接続のため、この申請だけで支払いは発生しません。</p>
+              <p className="form-hint">PayPayは加盟店審査・決済API接続・入金確認が完了していないため現在利用できません。着払いも配送会社の集金API未接続のため、注文申請だけでは支払いは発生しません。</p>
               {!userId && <p className="form-hint">購入申請にはログインが必要です。</p>}
               <button className="button gold full" type="button" onClick={createOrder} disabled={purchaseBusy || !userId}>
                 {purchaseBusy ? "申請中..." : "購入を申請する"}
