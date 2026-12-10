@@ -267,7 +267,8 @@ export default function MyPage() {
                 <div className="actions">
                   {item.status === "pending_review" && <button className="button outline" disabled={!!busyId} onClick={() => cancelPending(item)}>{busyId === item.id ? "処理中..." : "申請を取り消す"}</button>}
                   {item.status === "approved" && <><Link className="button outline" href={`/listings/${item.id}`}>商品ページ</Link><Link className="button outline" href={`/listings/${item.id}/edit`}>編集</Link>{item.listing_type !== "trade" && <button className="button gold" disabled={!!busyId} onClick={() => markSold(item)}>{busyId === item.id ? "処理中..." : "売却済みにする"}</button>}</> }
-                  {item.status === "pending_review" && <Link className="button outline" href={`/listings/${item.id}/edit`}>編集</Link>}
+                  {(item.status === "pending_review" || item.status === "rejected") && <Link className="button outline" href={`/listings/${item.id}/edit`}>{item.status === "rejected" ? "修正して再申請" : "編集"}</Link>}
+                  {item.status === "rejected" && <p className="form-hint">非承認の商品です。内容を修正して再審査に提出できます。</p>}
                 </div>
               </div>
             </article>)}</div>}
