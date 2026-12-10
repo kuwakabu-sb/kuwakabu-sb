@@ -71,7 +71,16 @@ export default function NewListingPage() {
       if (listingInsertAttempted && supabaseClient && attemptedListingId) {
         const { data: persistedListing, error: lookupError } = await supabaseClient.from("listings")
           .select("id").eq("id", attemptedListingId).maybeSingle();
-        if (persistedListing || lookupError) listingCreated = true;
+        if (persistedListing) {
+          listingCreated = true;
+          setMessage("出品は登録されています。マイページで公開状況を確認してください。");
+          return;
+        }
+        if (lookupError) {
+          listingCreated = true;
+          setMessage("登録結果を確認できませんでした。写真は削除せず残しています。マイページを再読み込みして確認してください。");
+          return;
+        }
       }
       if (!listingCreated && supabaseClient && uploadedStoragePaths.length > 0) {
         const { error: cleanupError } = await supabaseClient.storage.from("listing-photos").remove(uploadedStoragePaths);
