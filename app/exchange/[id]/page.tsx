@@ -44,9 +44,10 @@ export default function ExchangeChatPage() {
     setTarget(rows.find(x=>x.id===er.listing_id)??null);
     setOffered(rows.find(x=>x.id===er.offered_listing_id)??null);
     const {data:msgs,error:msgError} = await supabase.from("exchange_messages")
-      .select("id,sender_id,message,created_at").eq("exchange_request_id",id).order("created_at",{ascending:true});
+      .select("id,sender_id,message,created_at").eq("exchange_request_id",id)
+      .order("created_at",{ascending:false}).limit(200);
     if (msgError) throw msgError;
-    setMessages((msgs??[]) as Msg[]);
+    setMessages(((msgs??[]) as Msg[]).reverse());
   }
 
   useEffect(() => {
