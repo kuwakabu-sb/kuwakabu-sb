@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { useParams } from "next/navigation";
 import { createClient } from "../../../client";
 
@@ -46,7 +47,7 @@ export default function ListingDetailPage() {
     return () => { active = false; };
   }, [params.id]);
 
-  async function sendInquiry(event: React.FormEvent<HTMLFormElement>) {
+  async function sendInquiry(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!item) return;
     setSending(true);
