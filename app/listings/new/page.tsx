@@ -52,7 +52,7 @@ export default function NewListingPage() {
       <label>カテゴリ<select value={category} onChange={e=>setCategory(e.target.value)}><option>クワガタ</option><option>カブトムシ</option><option>幼虫</option><option>用品</option></select></label>
       <label>種類・産地・血統など<input value={species} onChange={e=>setSpecies(e.target.value)} maxLength={120} placeholder="例：アチェ産 CBF1"/></label>
       <label>取引方法<select value={listingType} onChange={e=>setListingType(e.target.value as "sale"|"trade"|"both")}><option value="sale">販売のみ</option><option value="trade">交換のみ</option><option value="both">販売・交換どちらも可</option></select></label>
-      {listingType !== "trade" && <label>販売価格（円）<input required={listingType !== "trade"} type="number" min="1" max="99999999" step="1" value={price} onChange={e=>setPrice(e.target.value)} placeholder="例：5000"/></label>}
+      {listingType !== "trade" && <label>販売価格（円）<input required type="number" min="1" max="99999999" step="1" value={price} onChange={e=>setPrice(e.target.value)} placeholder="例：5000"/></label>}
       {listingType !== "sale" && <><label>交換希望条件<textarea required minLength={5} maxLength={1000} rows={4} value={tradeWant} onChange={e=>setTradeWant(e.target.value)} placeholder="例：スマトラオオヒラタ大型血統の成虫、サイズ90mm以上を希望"/></label><label className="checkbox-label"><input type="checkbox" checked={allowCashDifference} onChange={e=>setAllowCashDifference(e.target.checked)}/> 差額の現金調整も相談可能</label></>}
       <label>商品説明<textarea required minLength={10} maxLength={3000} rows={6} value={description} onChange={e=>setDescription(e.target.value)} placeholder="サイズ、羽化日、状態、発送方法などを記入してください。"/></label>
       <label>商品写真（必須・5MB以下）<input id="listing-photo" required type="file" accept="image/*" onChange={e=>setPhoto(e.target.files?.[0]??null)}/></label>
