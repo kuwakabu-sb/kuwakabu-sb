@@ -87,11 +87,11 @@ Supabase Dashboard → Authentication → URL Configuration
 
 ### 無料ホスティング候補の追加調査（2026-12-11）
 
-- Netlify Free は公式料金ページで $0/月・300 credits/月のハード上限を掲示。公式Web Applications FAQはNext.jsのSSR対応と、Free planで商用利用可能であることを明記している。現時点でVercel Hobby（非商用限定）の代替候補として最有力。ただしクレジット上限、Functions/SSRの実使用量、Supabase環境変数、画像アップロード、Auth callback、独自ドメインなしの運用可否を移行前に検証する必要がある。
+- Netlify Free は公式料金・請求ドキュメントで $0/月・300 credits/月、ハード上限、Freeプランでは超過課金されないことを掲示。公式Web Applications FAQはNext.js SSR対応と、Free planで商用利用可能であることを明記している。Vercel Hobby（非商用限定）の代替候補として有力。ただしクレジット上限、Functions/SSRの実使用量、Supabase環境変数、画像アップロード、Auth callback、独自ドメインなしの運用可否を移行前に検証する必要がある。
 - Cloudflare Workers Free は100,000 requests/day・CPU 10ms/request等の枠があるが、Next.jsのOpenNext互換性・実装変更量を別途検証する必要がある。現段階ではNetlifyより移行リスクが高い候補として保留。
 - Render Free Web Serviceは公式文書が本番アプリには使用しないよう明記しているため、常時利用するマーケットプレイス本番候補から除外。
 - いずれも新規アカウント作成、デプロイ、DNS変更、既存Vercel停止は未実施。ユーザーの明示承認なしに移行しない。
-- Netlifyの年齢条件も確認が必要。公式Termsは米国外では居住国のより高い最低年齢が適用され得るとし、公式Privacy Policyは16歳未満と判明した利用者のアカウントを閉鎖すると記載。日本で16歳の本人が事業用途の契約を単独で行えるかは、この文言だけでは確定できないため、登録・移行前に契約条件を確認する。年齢や事業主体を偽って登録しない。
+- Netlify Self-Serve Agreementは原則13歳以上としつつ、米国外では居住国の最低年齢がより高い場合があると明記。日本では成年年齢は18歳で、未成年者の法律行為には原則として法定代理人の同意が必要（民法5条）。したがって、18歳未満の本人がNetlifyの契約・事業主体となる場合は、保護者等の法定代理人の同意・関与とNetlifyの適用条件を先に確認する。年齢や事業主体を偽って登録しない。
 
 ## 公式確認先
 
@@ -103,7 +103,7 @@ Supabase Dashboard → Authentication → URL Configuration
 - Supabase・漏洩パスワード保護：https://supabase.com/docs/guides/auth/password-security
 - PayPay・個人アカウントで商品代金を受け取れない案内：https://paypay.ne.jp/help-merchant/b0861/
 - PayPay加盟店規約：https://about.paypay.ne.jp/terms/merchant/rule/store/20260601/
-- Netlify Free料金：https://www.netlify.com/pricing/\n- Netlify Web Apps FAQ（Next.js SSR・商用利用）：https://www.netlify.com/solutions/web-applications/\n- Cloudflare Workers Free limits：https://developers.cloudflare.com/workers/platform/limits/\n- Render Free service limitations：https://render.com/docs/free\n- Netlify Terms：https://www.netlify.com/legal/terms-of-use/\n- Netlify Privacy Policy：https://www.netlify.com/privacy/\n- Vercel利用規約：https://vercel.com/legal/terms
+- Netlify Free料金：https://www.netlify.com/pricing/\n- Netlify Web Apps FAQ（Next.js SSR・商用利用）：https://www.netlify.com/solutions/web-applications/\n- Cloudflare Workers Free limits：https://developers.cloudflare.com/workers/platform/limits/\n- Render Free service limitations：https://render.com/docs/free\n- Netlify Terms：https://www.netlify.com/legal/terms-of-use/\n- Netlify Privacy Policy：https://www.netlify.com/privacy/\n- Netlify Self-Serve Agreement：https://www.netlify.com/pdf/self-serve-subscription-agreement.pdf\n- 日本の成年年齢・未成年者の契約（法務省）：https://www.moj.go.jp/MINJI/minji07_00238.html\n- Vercel利用規約：https://vercel.com/legal/terms
 - Vercel Hobbyプラン：https://vercel.com/docs/plans/hobby
 - Vercel商用利用ガイド：https://vercel.com/docs/limits/fair-use-guidelines#commercial-usage
 
