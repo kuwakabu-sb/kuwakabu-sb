@@ -8,7 +8,7 @@
 
 ## 現在の確認済み状態
 
-- GitHub `main` の最新確認対象コミット：`0ac8d7402cc04fba8184301257412518886eeba4`。手数料の支払い報告UI・管理画面表示・規約同意監査を追加。
+- GitHub `main` の最新確認対象コミット：`0e2808ecc21f79dde502b54529ec6da13094ae65`。手数料の支払い報告UI・管理画面表示・規約同意監査を追加。
 - Supabase本番DBへ手数料支払い報告RPC、規約同意監査テーブル/認証トリガー、既存会員向け同意RPC、手数料支払者の規約同意チェックを適用済み。新規登録トリガーは `AFTER INSERT` で規約バージョンがない登録を拒否する。既存会員はマイページから現行規約を確認して同意でき、売買の出品者・差額交換の支払者が同意していない場合は手数料対象取引の完了をDBで拒否する。
 - 直近のVercelビルドはHobbyのbuild-rate-limitで失敗し、追加実装の初回ビルドにはTSX中の改行エスケープエラーもあった。改行は修正済みだが、修正後コミットの本番ビルド成功・本番反映は未確認。現行Productionは直前のREADY版のまま。
 - Vercel Production デプロイ：`dpl_Hn5UTZiCvvPWRmpUiK5TnYNjY1Es`、状態 `READY`、Next.js。Production alias `https://kuwakabu-sb.vercel.app` が割り当て済み。
