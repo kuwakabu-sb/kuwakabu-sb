@@ -46,7 +46,7 @@ export default function ListingsPage() {
   });
 
   return <main className="shell page-shell">
-    <header className="topbar"><Link className="brand" href="/"><span className="mark">K</span><span>KUWAKABU <b>SB</b></span></Link><nav><Link href="/">トップ</Link><Link className="button gold" href="/listings/new">出品する</Link></nav></header>
+    <header className="topbar"><Link className="brand" href="/"><span className="mark">K</span><span>KUWAKABU <b>SB</b></span></Link><nav><Link href="/">トップ</Link><Link href="/exchange">交換広場</Link><Link className="button gold" href="/listings/new">出品する</Link></nav></header>
     <section className="page-heading"><p className="eyebrow">MARKETPLACE</p><h1>商品を探す</h1><p className="muted">クワガタ・カブトムシと飼育用品</p></section>
     <div className="searchbar"><span>⌕</span><input value={keyword} onChange={e => setKeyword(e.target.value)} placeholder="種類・産地・商品名で検索" /><button className="button gold" onClick={() => setKeyword(keyword.trim())}>検索</button></div>
     <div className="category-list">{["すべて","クワガタ","カブトムシ","幼虫","用品"].map(c => <button key={c} className={category === c ? "category active" : "category"} onClick={() => setCategory(c)}>{c}</button>)}</div>
