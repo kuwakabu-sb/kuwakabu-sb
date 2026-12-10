@@ -50,6 +50,12 @@ export default function InquiryConversationPage() {
         if (!active) return;
         setAccountId(user.id);
         setInquiry(data as unknown as Inquiry);
+        if (data.seller_id === user.id) {
+          const { error: readError } = await supabase.from("listing_inquiries")
+            .update({ read_at: new Date().toISOString() })
+            .eq("id", data.id).is("read_at", null);
+          if (readError) throw readError;
+        }
         await loadMessages();
       } catch (e) {
         if (active) setNotice(e instanceof Error ? e.message : "会話を読み込めませんでした。");
