@@ -158,7 +158,8 @@ export default function MyPage() {
                 <p className="muted">{item.category} ・ {new Date(item.created_at).toLocaleDateString("ja-JP")}</p><strong>¥{item.price.toLocaleString("ja-JP")}</strong>
                 <div className="actions">
                   {item.status === "pending_review" && <button className="button outline" disabled={!!busyId} onClick={() => cancelPending(item)}>{busyId === item.id ? "処理中..." : "申請を取り消す"}</button>}
-                  {item.status === "approved" && <><Link className="button outline" href={`/listings/${item.id}`}>商品ページ</Link><button className="button gold" disabled={!!busyId} onClick={() => markSold(item)}>{busyId === item.id ? "処理中..." : "売却済みにする"}</button></>}
+                  {item.status === "approved" && <><Link className="button outline" href={`/listings/${item.id}`}>商品ページ</Link><Link className="button outline" href={`/listings/${item.id}/edit`}>編集</Link><button className="button gold" disabled={!!busyId} onClick={() => markSold(item)}>{busyId === item.id ? "処理中..." : "売却済みにする"}</button></>}
+                  {item.status === "pending_review" && <Link className="button outline" href={`/listings/${item.id}/edit`}>編集</Link>}
                 </div>
               </div>
             </article>)}</div>}
