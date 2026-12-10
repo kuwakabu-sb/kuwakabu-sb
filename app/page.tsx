@@ -75,20 +75,24 @@ export default function Home() {
 
   useEffect(() => {
     let active = true;
+    setMarketLoading(true);
+    setMarketError("");
     async function loadRecent() {
       try {
-        const { data, error } = await createClient().from("listings")
+        let query = createClient().from("listings")
           .select("id,title,category,species,price,photo_url,listing_type")
-          .eq("status", "approved").order("created_at", { ascending: false }).limit(6);
+          .eq("status", "approved");
+        if (category !== "すべて") query = query.eq("category", category);
+        const { data, error } = await query.order("created_at", { ascending: false }).limit(6);
         if (error) throw error;
         if (active) setRecentListings((data ?? []) as PreviewListing[]);
       } catch (error) {
         if (active) setMarketError(error instanceof Error ? error.message : "商品を読み込めませんでした。時間をおいて再度お試しください。");
       } finally { if (active) setMarketLoading(false); }
     }
-    loadRecent();
+    void loadRecent();
     return () => { active = false; };
-  }, []);
+  }, [category]);
 
   const visibleListings = recentListings.filter(item => category === "すべて" || item.category === category);
 
@@ -195,7 +199,7 @@ export default function Home() {
         <div className="section-heading"><div><p className="eyebrow">MARKETPLACE</p><h2>商品を探す</h2></div><span className="muted">KUWAKABU SB</span></div>
         <div className="searchbar"><span aria-hidden="true">⌕</span><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="種類・産地・商品名で検索" aria-label="商品を検索" /><Link className="button gold" href={"/listings?q="+encodeURIComponent(search)}>検索</Link></div>
         <div className="category-list">{categories.map((item) => <button key={item} className={category === item ? "category active" : "category"} onClick={() => setCategory(item)}>{item}</button>)}</div>
-        {marketLoading ? <p className="muted">商品を読み込み中...</p> : marketError ? <div className="empty-market" role="alert"><h3>商品を読み込めませんでした</h3><p>通信状態を確認して、もう一度お試しください。</p><button className="button outline" onClick={() => { setMarketError(""); setMarketLoading(true); void (async () => { try { const { data, error } = await createClient().from("listings").select("id,title,category,species,price,photo_url,listing_type").eq("status", "approved").order("created_at", { ascending: false }).limit(6); if (error) throw error; setRecentListings((data ?? []) as PreviewListing[]); } catch (error) { setMarketError(error instanceof Error ? error.message : "商品を読み込めませんでした。"); } finally { setMarketLoading(false); } })(); }}>再読み込み</button></div> : visibleListings.length > 0 ? <div className="listing-grid home-listing-grid">{visibleListings.map(item => <Link className="listing-card" href={"/listings/"+item.id} key={item.id}><img src={item.photo_url} alt={item.title}/><div className="listing-info"><span className="listing-category">{item.category}</span><h2>{item.title}</h2>{item.species && <p className="muted">{item.species}</p>}<strong>{item.listing_type === "trade" ? "交換希望" : item.price === null ? "価格未設定" : "¥"+item.price.toLocaleString("ja-JP")}</strong>{item.listing_type === "both" && <span className="listing-category">販売・交換</span>}</div></Link>)}</div> : <div className="empty-market"><div className="empty-icon">✧</div><h3>{recentListings.length === 0 ? "掲載中の商品はまだありません" : "このカテゴリの商品はありません"}</h3><p>最初の商品を出品して、マーケットを盛り上げましょう。</p><div className="actions centered"><Link className="button gold" href="/listings">商品一覧を見る</Link><Link className="button outline" href="/listings/new">出品する</Link></div></div>}
+        {marketLoading ? <p className="muted">商品を読み込み中...</p> : marketError ? <div className="empty-market" role="alert"><h3>商品を読み込めませんでした</h3><p>通信状態を確認して、もう一度お試しください。</p><button className="button outline" onClick={() => { setMarketError(""); setMarketLoading(true); void (async () => { try { let query = createClient().from("listings").select("id,title,category,species,price,photo_url,listing_type").eq("status", "approved"); if (category !== "すべて") query = query.eq("category", category); const { data, error } = await query.order("created_at", { ascending: false }).limit(6); if (error) throw error; setRecentListings((data ?? []) as PreviewListing[]); } catch (error) { setMarketError(error instanceof Error ? error.message : "商品を読み込めませんでした。"); } finally { setMarketLoading(false); } })(); }}>再読み込み</button></div> : visibleListings.length > 0 ? <div className="listing-grid home-listing-grid">{visibleListings.map(item => <Link className="listing-card" href={"/listings/"+item.id} key={item.id}><img src={item.photo_url} alt={item.title}/><div className="listing-info"><span className="listing-category">{item.category}</span><h2>{item.title}</h2>{item.species && <p className="muted">{item.species}</p>}<strong>{item.listing_type === "trade" ? "交換希望" : item.price === null ? "価格未設定" : "¥"+item.price.toLocaleString("ja-JP")}</strong>{item.listing_type === "both" && <span className="listing-category">販売・交換</span>}</div></Link>)}</div> : <div className="empty-market"><div className="empty-icon">✧</div><h3>{recentListings.length === 0 ? "掲載中の商品はまだありません" : "このカテゴリの商品はありません"}</h3><p>最初の商品を出品して、マーケットを盛り上げましょう。</p><div className="actions centered"><Link className="button gold" href="/listings">商品一覧を見る</Link><Link className="button outline" href="/listings/new">出品する</Link></div></div>}
       </section>
       <section id="about" className="features">
         <article><small>01 / FIND</small><h2>見つける</h2><p>国産・外国産のクワガタやカブトムシを専門に探せる場所。</p></article>
