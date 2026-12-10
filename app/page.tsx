@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { createClient } from "../client";
 
-type Mode = "login" | "signup";\ntype PreviewListing = { id: string; title: string; category: string; species: string | null; price: number; photo_url: string };
+type Mode = "login" | "signup";
+type PreviewListing = { id: string; title: string; category: string; species: string | null; price: number; photo_url: string };
 
 export default function Home() {
   const [mode, setMode] = useState<Mode>("signup");
@@ -16,7 +17,27 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("すべて");\n  const [recentListings, setRecentListings] = useState<PreviewListing[]>([]);\n  const [marketLoading, setMarketLoading] = useState(true);\n\n  useEffect(() => {\n    let active = true;\n    async function loadRecent() {\n      try {\n        const { data, error } = await createClient().from("listings")\n          .select("id,title,category,species,price,photo_url")\n          .eq("status", "approved").order("created_at", { ascending: false }).limit(6);\n        if (error) throw error;\n        if (active) setRecentListings((data ?? []) as PreviewListing[]);\n      } catch { /* The listing page shows setup errors if the database is unavailable. */ }\n      finally { if (active) setMarketLoading(false); }\n    }\n    loadRecent();\n    return () => { active = false; };\n  }, []);\n\n  const visibleListings = recentListings.filter(item => category === "すべて" || item.category === category);
+  const [category, setCategory] = useState("すべて");
+  const [recentListings, setRecentListings] = useState<PreviewListing[]>([]);
+  const [marketLoading, setMarketLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    async function loadRecent() {
+      try {
+        const { data, error } = await createClient().from("listings")
+          .select("id,title,category,species,price,photo_url")
+          .eq("status", "approved").order("created_at", { ascending: false }).limit(6);
+        if (error) throw error;
+        if (active) setRecentListings((data ?? []) as PreviewListing[]);
+      } catch { /* The listing page shows setup errors if the database is unavailable. */ }
+      finally { if (active) setMarketLoading(false); }
+    }
+    loadRecent();
+    return () => { active = false; };
+  }, []);
+
+  const visibleListings = recentListings.filter(item => category === "すべて" || item.category === category);
 
   async function handleAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
