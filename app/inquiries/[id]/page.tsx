@@ -34,6 +34,7 @@ export default function InquiryConversationPage() {
     if (error) throw error;
     const loadedMessages = (data ?? []) as ChatMessage[];
     setMessages(loadedMessages);
+    if (loadedMessages.length === 0) { setMessageReads([]); return; }
 
     const currentReaderId = readerId ?? accountId;
     if (!currentReaderId) return;
