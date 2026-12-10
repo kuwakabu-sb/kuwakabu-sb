@@ -39,8 +39,8 @@ create policy "Participants can read their inquiries"
   on public.listing_inquiries for select to authenticated
   using (auth.uid() = buyer_id or auth.uid() = seller_id);
 
-drop policy if exists "Sellers can mark inquiries read" on public.listing_inquiries;
-create policy "Sellers can mark inquiries read"
+drop policy if exists "Sellers can update inquiry replies" on public.listing_inquiries;
+create policy "Sellers can update inquiry replies"
   on public.listing_inquiries for update to authenticated
   using (auth.uid() = seller_id)
   with check (auth.uid() = seller_id);
@@ -57,3 +57,23 @@ create policy "Sellers can mark own approved listings sold"
 revoke all on public.listing_inquiries from anon, authenticated;
 grant select, insert on public.listing_inquiries to authenticated;
 grant update (read_at, seller_reply, replied_at) on public.listing_inquiries to authenticated;
+
+
+-- Limit inquiry access to signed-in participants only.
+revoke all on public.listing_inquiries from anon, authenticated;
+grant select, insert on public.listing_inquiries to authenticated;
+grant update (read_at, seller_reply, replied_at) on public.listing_inquiries to authenticated;
+
+-- Sellers may only mark their own approved listings as sold.
+drop policy if exists "Sellers can mark own approved listings sold" on public.listings;
+create policy "Sellers can mark own approved listings sold" on public.listings
+  for update to authenticated
+  using (auth.uid() = seller_id and status = 'approved')
+  with check (auth.uid() = seller_id and status = 'sold');
+
+-- Admins can approve or reject pending listings.
+drop policy if exists "Admins can review listings" on public.listings;
+create policy "Admins can review listings" on public.listings
+  for update to authenticated
+  using ((auth.jwt()->'app_metadata'->>'role') = 'admin' and status = 'pending_review')
+  with check ((auth.jwt()->'app_metadata'->>'role') = 'admin' and status in ('approved','rejected'));
