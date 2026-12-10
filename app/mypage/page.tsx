@@ -8,7 +8,7 @@ import { createClient } from "../../client";
 type MyListing = {
   id: string; title: string; category: string; price: number | null; listing_type: "sale" | "trade" | "both";
   status: "pending_review" | "approved" | "rejected" | "sold" | "exchanged"; created_at: string;
-  photo_url: string; photo_urls: string[] | null;
+  photo_url: string; photo_urls: string[] | null; review_note: string | null;
 };
 type Favorite = { listing_id: string; listings: { title: string; price: number | null; photo_url: string } | null };
 type ExchangeRequest = {
@@ -73,7 +73,7 @@ export default function MyPage() {
     if (!user) { router.replace("/"); return; }
     const inquirySelect = "id,listing_id,buyer_id,message,created_at,read_at,seller_reply,replied_at,listings(title)";
     const [{ data, error }, { data: inquiryData, error: inquiryError }, { data: sentData, error: sentError }] = await Promise.all([
-      supabase.from("listings").select("id,title,category,price,listing_type,status,created_at,photo_url,photo_urls")
+      supabase.from("listings").select("id,title,category,price,listing_type,status,created_at,photo_url,photo_urls,review_note")
         .eq("seller_id", user.id).order("created_at", { ascending: false }),
       supabase.from("listing_inquiries").select(inquirySelect)
         .eq("seller_id", user.id).order("created_at", { ascending: false }).limit(50),
@@ -264,6 +264,7 @@ export default function MyPage() {
             <div className="listing-grid">{items.map(item => <article className="listing-card my-listing-card" key={item.id}>
               <div className="listing-info"><span className="listing-category">{statusLabels[item.status]}</span><h2>{item.title}</h2>
                 <p className="muted">{item.category} ・ {new Date(item.created_at).toLocaleDateString("ja-JP")}</p><strong>{item.price === null ? "交換希望" : `¥${item.price.toLocaleString("ja-JP")}`}</strong>
+                {item.status === "rejected" && item.review_note && <p className="form-hint">運営からのコメント：{item.review_note}</p>}
                 <div className="actions">
                   {item.status === "pending_review" && <button className="button outline" disabled={!!busyId} onClick={() => cancelPending(item)}>{busyId === item.id ? "処理中..." : "申請を取り消す"}</button>}
                   {item.status === "approved" && <><Link className="button outline" href={`/listings/${item.id}`}>商品ページ</Link><Link className="button outline" href={`/listings/${item.id}/edit`}>編集</Link>{item.listing_type !== "trade" && <button className="button gold" disabled={!!busyId} onClick={() => markSold(item)}>{busyId === item.id ? "処理中..." : "売却済みにする"}</button>}</> }
