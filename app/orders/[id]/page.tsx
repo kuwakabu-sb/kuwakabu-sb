@@ -105,6 +105,8 @@ export default function OrderDetailPage() {
     try {
       const { error } = await createClient().rpc("confirm_marketplace_order_shipping", {
         p_order_id: order.id,
+        p_expected_shipping_amount: order.shipping_amount,
+        p_expected_shipping_payer: order.shipping_payer,
       });
       if (error) throw error;
       window.location.reload();
