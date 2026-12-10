@@ -151,6 +151,7 @@ export default function ListingDetailPage() {
             {item.listing_type !== "sale" && <section className="inquiry-panel">
               <h2>交換希望条件</h2><p className="detail-description">{item.trade_want}</p>
               {item.allow_cash_difference && <p className="form-hint">差額の現金調整も相談可能です。差額が発生する場合、運営手数料は差額の3％です。</p>}
+              <p className="form-hint">商品同士だけの交換は運営手数料0円。送料は原則としてお互いが自分の発送分を負担します。</p>
               {userId === item.seller_id && <div className="inquiry-panel"><h3>交換希望者</h3><p className="muted">現在 {exchangeCount} 人が交換を希望しています。</p><Link className="button gold" href={`/exchange/${item.id}/applicants`}>希望者を比較して選ぶ</Link></div>}
               {userId !== item.seller_id && <form className="listing-form inquiry-form" onSubmit={sendExchangeRequest}>
                 <h3>この商品に交換を申し込む</h3>
