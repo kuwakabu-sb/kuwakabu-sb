@@ -9,6 +9,10 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now()
 );
 alter table public.profiles enable row level security;
+revoke all on public.profiles from anon, authenticated;
+grant select on public.profiles to anon, authenticated;
+grant update (nickname) on public.profiles to authenticated;
+
 drop policy if exists "Profiles are viewable by everyone" on public.profiles;
 create policy "Profiles are viewable by everyone" on public.profiles
   for select using (true);
@@ -57,6 +61,7 @@ create index if not exists listings_public_created_idx on public.listings(status
 create index if not exists listings_seller_idx on public.listings(seller_id, created_at desc);
 
 alter table public.listings enable row level security;
+revoke all on public.listings from anon, authenticated;
 grant select on public.listings to anon, authenticated;
 grant insert, update, delete on public.listings to authenticated;
 
@@ -111,11 +116,3 @@ create policy "Users update own listing photos" on storage.objects
   ) with check (
     bucket_id = 'listing-photos' and (storage.foldername(name))[1] = auth.uid()::text
   );
-
-
--- Admins can approve or reject pending listings.
-drop policy if exists "Admins can review listings" on public.listings;
-create policy "Admins can review listings" on public.listings
-  for update to authenticated
-  using ((auth.jwt()->'app_metadata'->>'role') = 'admin' and status = 'pending_review')
-  with check ((auth.jwt()->'app_metadata'->>'role') = 'admin' and status in ('approved','rejected'));
