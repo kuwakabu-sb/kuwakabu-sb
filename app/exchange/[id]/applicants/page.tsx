@@ -19,7 +19,7 @@ const labels: Record<string, string> = {
 };
 
 export default function ExchangeApplicantsPage() {
-  const { listingId } = useParams<{ listingId: string }>();
+  const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [listing, setListing] = useState<Listing | null>(null);
   const [requests, setRequests] = useState<Request[]>([]);
@@ -35,20 +35,20 @@ export default function ExchangeApplicantsPage() {
     if (authError) throw authError;
     if (!user) { router.replace("/"); return; }
     const { data: target, error: targetError } = await supabase.from("listings")
-      .select("id,title,seller_id,status,listing_type").eq("id", listingId).single();
+      .select("id,title,seller_id,status,listing_type").eq("id", id).single();
     if (targetError) throw targetError;
     if (target.seller_id !== user.id) throw new Error("この交換希望者一覧を見る権限がありません。");
     setListing(target as Listing);
     const { data: rows, error: requestError } = await supabase.from("exchange_requests")
       .select("id,requester_id,offered_listing_id,offer_description,cash_from_requester,cash_from_owner,owner_confirmed_at,requester_confirmed_at,status,created_at")
-      .eq("listing_id", listingId).order("created_at", { ascending: true });
+      .eq("listing_id", id).order("created_at", { ascending: true });
     if (requestError) throw requestError;
     const requestRows = (rows ?? []) as Request[];
     setRequests(requestRows);
-    const listingIds = [...new Set(requestRows.map(x => x.offered_listing_id).filter((x): x is string => !!x))];
+    const ids = [...new Set(requestRows.map(x => x.offered_listing_id).filter((x): x is string => !!x))];
     const userIds = [...new Set(requestRows.map(x => x.requester_id))];
     const [offerResult, profileResult] = await Promise.all([
-      listingIds.length ? supabase.from("listings").select("id,title,category,species,photo_url,price").in("id", listingIds) : Promise.resolve({ data: [], error: null }),
+      ids.length ? supabase.from("listings").select("id,title,category,species,photo_url,price").in("id", ids) : Promise.resolve({ data: [], error: null }),
       userIds.length ? supabase.from("profiles").select("id,nickname").in("id", userIds) : Promise.resolve({ data: [], error: null }),
     ]);
     if (offerResult.error) throw offerResult.error;
@@ -65,7 +65,7 @@ export default function ExchangeApplicantsPage() {
       finally { if (active) setLoading(false); }
     })();
     return () => { active = false; };
-  }, [listingId]);
+  }, [id]);
 
   async function runAction(requestId: string, action: "select_exchange_candidate" | "fail_exchange_negotiation" | "confirm_exchange_completion") {
     const confirmText = action === "select_exchange_candidate" ? "この希望者を選んで交渉を開始しますか？" :
