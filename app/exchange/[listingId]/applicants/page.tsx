@@ -67,18 +67,19 @@ export default function ExchangeApplicantsPage() {
     return () => { active = false; };
   }, [listingId]);
 
-  async function runAction(requestId: string, action: "select_exchange_candidate" | "fail_exchange_negotiation" | "complete_exchange") {
+  async function runAction(requestId: string, action: "select_exchange_candidate" | "fail_exchange_negotiation" | "confirm_exchange_completion") {
     const confirmText = action === "select_exchange_candidate" ? "この希望者を選んで交渉を開始しますか？" :
       action === "fail_exchange_negotiation" ? "この交渉を「交渉失敗」として終了しますか？" :
-      "この交換を完了にしますか？ほかの希望者は選考終了になります。";
+      "交換が完了したことを確認しますか？双方が確認すると交換完了になります。";
     if (!window.confirm(confirmText)) return;
     setBusyId(requestId); setMessage("");
     try {
-      const { error } = await createClient().rpc(action, { p_request_id: requestId });
+      const { data, error } = await createClient().rpc(action, { p_request_id: requestId });
       if (error) throw error;
       await load();
       setMessage(action === "select_exchange_candidate" ? "希望者を選びました。専用チャットで交渉できます。" :
-        action === "fail_exchange_negotiation" ? "交渉を失敗として終了しました。次の希望者を選べます。" : "交換を完了にしました。");
+        action === "fail_exchange_negotiation" ? "交渉を失敗として終了しました。次の希望者を選べます。" :
+        data === "completed" ? "双方の確認が完了し、交換が成立しました。" : "あなたの完了確認を受け付けました。相手の確認を待っています。");
     } catch (e) { setMessage(e instanceof Error ? e.message : "処理に失敗しました。"); }
     finally { setBusyId(""); }
   }
@@ -98,7 +99,7 @@ export default function ExchangeApplicantsPage() {
         <p>交渉がまとまらない場合は「交渉失敗」にすると、ほかの選考待ち候補を選べます。</p>
         <Link className="button gold" href={`/exchange/${negotiating.id}`}>交渉チャットを開く</Link>
         <div className="actions"><button className="button outline" disabled={!!busyId} onClick={() => runAction(negotiating.id, "fail_exchange_negotiation")}>交渉失敗にする</button>
-          <button className="button gold" disabled={!!busyId} onClick={() => runAction(negotiating.id, "complete_exchange")}>交換完了にする</button></div>
+          <button className="button gold" disabled={!!busyId} onClick={() => runAction(negotiating.id, "confirm_exchange_completion")}>交換完了を確認する</button></div>
       </section>}
       <section className="inbox-section">
         <div className="section-heading"><div><p className="eyebrow">CANDIDATES</p><h2>選考待ちの希望者</h2></div><span className="muted">{pendingCount} 人</span></div>
