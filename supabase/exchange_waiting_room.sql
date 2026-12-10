@@ -16,7 +16,7 @@ grant select, insert on public.exchange_messages to authenticated;
 create index if not exists exchange_messages_request_created_idx
   on public.exchange_messages(exchange_request_id, created_at);
 
-do $
+do $publication$
 begin
   if not exists (
     select 1 from pg_publication_tables
@@ -26,7 +26,7 @@ begin
   ) then
     alter publication supabase_realtime add table public.exchange_messages;
   end if;
-end $;
+end $publication$;
 
 
 alter table public.exchange_requests
