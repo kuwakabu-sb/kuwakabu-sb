@@ -28,7 +28,7 @@ export default function ListingsPage() {
   const [tradeFilter, setTradeFilter] = useState("すべて");
   const [maxPrice, setMaxPrice] = useState("");
   const [minSize, setMinSize] = useState("");
-  const [sortOrder, setSortOrder] = useState<"price_asc" | "newest">("newest");
+  const [sortOrder, setSortOrder] = useState<"price_asc" | "newest">("price_asc");
 
   useEffect(() => {
     let active = true;
@@ -130,7 +130,7 @@ export default function ListingsPage() {
     setTradeFilter("すべて");
     setMaxPrice("");
     setMinSize("");
-    setSortOrder("newest");
+    setSortOrder("price_asc");
   }
 
   return (
