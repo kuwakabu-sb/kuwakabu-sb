@@ -32,3 +32,5 @@ create trigger prevent_manual_sale_during_active_order
 before update of status on public.listings
 for each row
 execute function public.prevent_manual_sale_during_active_order();
+
+revoke all on function public.prevent_manual_sale_during_active_order() from public, anon, authenticated;
