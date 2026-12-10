@@ -12,7 +12,8 @@
 - 管理者向け出品審査（承認・非承認）
 - 商品詳細から出品者への非公開お問い合わせ
 - 出品者の受信箱、未読表示、既読処理
-- スマートフォン向けレイアウト\n- メール確認後の認証コールバックとログイン後のマイページ遷移
+- スマートフォン向けレイアウト
+- メール確認後の認証コールバックとログイン後のマイページ遷移
 
 ## ローカル起動
 
@@ -37,7 +38,8 @@ Supabase Dashboard の SQL Editor で、次の順番にSQLを実行します。
 
 1. `supabase/schema.sql` — 出品テーブル、写真ストレージ、基本RLS
 2. `supabase/moderation.sql` — 管理者審査と申請取消の権限
-3. `supabase/marketplace.sql` — お問い合わせ受信箱と返信権限\n4. `supabase/security_hardening.sql` — RLSの権限整理とセキュリティ強化
+3. `supabase/marketplace.sql` — お問い合わせ受信箱と返信権限
+4. `supabase/security_hardening.sql` — RLSの権限整理とセキュリティ強化
 
 SQL実行前に、既存のテーブル・ポリシーを確認してください。SQLは既存データを削除する設計ではありませんが、同名ポリシーの再作成を行います。
 
