@@ -66,17 +66,18 @@ returns trigger language plpgsql security definer set search_path = ''
 as $$
 declare
   median_price numeric;
+  comparable_count integer;
   reason text;
 begin
   if new.status <> 'pending_review' then return new; end if;
   if new.price >= 500000 then
     reason := '商品価格が50万円以上です。価格の妥当性を確認してください。';
   else
-    select percentile_cont(0.5) within group (order by price)
-      into median_price
+    select percentile_cont(0.5) within group (order by price), count(*)
+      into median_price, comparable_count
       from public.listings
       where category = new.category and status = 'approved' and id <> new.id;
-    if median_price is not null then
+    if median_price is not null and comparable_count >= 5 then
       if new.price >= median_price * 5 then
         reason := '同カテゴリの掲載価格中央値の5倍以上です。価格の妥当性を確認してください。';
       elsif new.price <= median_price / 5 then
