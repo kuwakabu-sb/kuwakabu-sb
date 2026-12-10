@@ -130,7 +130,7 @@ export default function ListingDetailPage() {
     <main className="shell page-shell">
       <header className="topbar">
         <Link className="brand" href="/"><span className="mark">K</span><span>KUWAKABU <b>SB</b></span></Link>
-        <nav><Link href="/listings">商品一覧</Link><Link href="/mypage">マイページ</Link></nav>
+        <nav><Link href="/listings">商品一覧</Link><Link href="/exchange">交換広場</Link><Link href="/mypage">マイページ</Link></nav>
       </header>
       {loading ? <p className="muted">読み込み中...</p> : !item ?
         <div className="empty-market"><h2>商品が見つかりません</h2><p className="muted">{error}</p><Link className="button outline" href="/listings">商品一覧へ戻る</Link></div> :
