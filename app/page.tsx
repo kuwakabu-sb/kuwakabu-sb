@@ -1,0 +1,86 @@
+"use client";
+
+import { FormEvent, useState } from "react";
+import { createClient } from "../client";
+
+type Mode = "login" | "signup";
+
+export default function Home() {
+  const [mode, setMode] = useState<Mode>("signup");
+  const [showAuth, setShowAuth] = useState(false);
+  const [nickname, setNickname] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("すべて");
+
+  async function handleAuth(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setMessage("");
+    try {
+      const supabase = createClient();
+      if (mode === "signup") {
+        const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { nickname } } });
+        if (error) throw error;
+        setMessage(data.session ? "会員登録が完了しました。" : "確認メールを送信しました。メール内のリンクから登録を完了してください。");
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        setMessage("ログインしました。");
+      }
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "処理に失敗しました。設定を確認してください。");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const categories = ["すべて", "クワガタ", "カブトムシ", "幼虫", "用品"];
+
+  return (
+    <main><div className="shell">
+      <header className="topbar">
+        <a className="brand" href="#"><span className="mark">K</span><span>KUWAKABU <b>SB</b></span></a>
+        <nav><a href="#market">商品を探す</a><a href="#about">サービス案内</a><button className="button outline nav-button" onClick={() => { setMode("login"); setShowAuth(true); }}>ログイン</button></nav>
+      </header>
+      <section className="hero">
+        <p className="eyebrow">KUWAKABU SELL &amp; BUY</p>
+        <h1>好きな一匹と、<br /><span>出会う場所。</span></h1>
+        <p className="lead">クワガタ・カブトムシ専門の売買マーケットプレイス。<br />国産も外国産も、生体から飼育用品まで。</p>
+        <div className="actions"><button className="button gold" onClick={() => { setMode("signup"); setShowAuth(true); }}>無料ではじめる</button><a className="button outline" href="#market">出品・商品を見る</a></div>
+        <p className="hero-note">昆虫好きがつながる、専門マーケット。</p>
+      </section>
+      <section id="market" className="market-section">
+        <div className="section-heading"><div><p className="eyebrow">MARKETPLACE</p><h2>商品を探す</h2></div><span className="muted">KUWAKABU SB</span></div>
+        <div className="searchbar"><span aria-hidden="true">⌕</span><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="種類・産地・商品名で検索" aria-label="商品を検索" /><button className="button gold" onClick={() => setMessage("商品検索は出品機能の公開とあわせて有効になります。")}>検索</button></div>
+        <div className="category-list">{categories.map((item) => <button key={item} className={category === item ? "category active" : "category"} onClick={() => setCategory(item)}>{item}</button>)}</div>
+        <div className="empty-market"><div className="empty-icon">✧</div><h3>マーケット準備中</h3><p>出品された昆虫や飼育用品が、ここに表示されます。</p><button className="button outline" onClick={() => { setMode("signup"); setShowAuth(true); }}>会員登録して参加する</button></div>
+      </section>
+      <section id="about" className="features">
+        <article><small>01 / FIND</small><h2>見つける</h2><p>国産・外国産のクワガタやカブトムシを専門に探せる場所。</p></article>
+        <article><small>02 / SELL</small><h2>出品する</h2><p>成虫・幼虫・卵・飼育用品。写真を添えて出品できます。</p></article>
+        <article><small>03 / CONNECT</small><h2>つながる</h2><p>昆虫好き同士で情報を交換し、安心できる取引を目指します。</p></article>
+      </section>
+      <footer><span>© KUWAKABU SB</span><span>クワガタ・カブトムシ専門マーケットプレイス</span></footer>
+    </div>
+    {showAuth && <div className="modal-backdrop" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setShowAuth(false); }}>
+      <section className="auth-card modal-card" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+        <button className="modal-close" onClick={() => setShowAuth(false)} aria-label="閉じる">×</button>
+        <p className="eyebrow">WELCOME TO KUWAKABU SB</p><h2 id="auth-title">{mode === "signup" ? "無料会員登録" : "ログイン"}</h2>
+        <p className="muted">{mode === "signup" ? "アカウントを作成してマーケットに参加しましょう。" : "登録したメールアドレスでログインしてください。"}</p>
+        <form onSubmit={handleAuth}>
+          {mode === "signup" && <label>ニックネーム<input required value={nickname} onChange={(e) => setNickname(e.target.value)} placeholder="例：クワカブ太郎" maxLength={24} /></label>}
+          <label>メールアドレス<input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="メールアドレス" /></label>
+          <label>パスワード<input required type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="6文字以上" /></label>
+          <button className="button gold full" disabled={busy}>{busy ? "処理中..." : mode === "signup" ? "アカウントを作成" : "ログイン"}</button>
+        </form>
+        {message && <p className="notice" role="status">{message}</p>}
+        <p className="switch">{mode === "signup" ? "すでにアカウントをお持ちですか？" : "アカウントをお持ちでないですか？"} <button className="text-button" onClick={() => { setMode(mode === "signup" ? "login" : "signup"); setMessage(""); }}>{mode === "signup" ? "ログイン" : "新規登録"}</button></p>
+      </section>
+    </div>}
+    </main>
+  );
+}
