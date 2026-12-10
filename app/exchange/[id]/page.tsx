@@ -27,7 +27,7 @@ export default function ExchangeChatPage(){
  }
  useEffect(()=>{let active=true;(async()=>{try{await load();}catch(e){if(active)setError(e instanceof Error?e.message:"交換チャットを読み込めません。");}finally{if(active)setLoading(false);}})();return()=>{active=false;};},[id]);
  async function send(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!request||!draft.trim())return;setBusy(true);setError("");try{
-  const {error}=await createClient().from("exchange_messages").insert({exchange_request_id:request.id,sender_id:userId,message:draft.trim()});if(error)throw error;setDraft();await load();
+  const {error}=await createClient().from("exchange_messages").insert({exchange_request_id:request.id,sender_id:userId,message:draft.trim()});if(error)throw error;setDraft("");await load();
  }catch(e){setError(e instanceof Error?e.message:"メッセージを送信できませんでした。");}finally{setBusy(false);}}
  return <main className="shell page-shell">
   <header className="topbar"><Link className="brand" href="/"><span className="mark">K</span><span>KUWAKABU <b>SB</b></span></Link><nav><Link href="/exchange">交換広場</Link><Link href="/mypage">マイページ</Link></nav></header>
