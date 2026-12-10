@@ -6,7 +6,7 @@ import { createClient } from "../../client";
 
 type Listing = {
   id: string; title: string; category: string; species: string | null;
-  price: number; description: string; photo_url: string; created_at: string;
+  price: number | null; description: string; photo_url: string; created_at: string; listing_type: "sale" | "trade" | "both";
 };
 
 export default function ListingsPage() {
@@ -15,6 +15,7 @@ export default function ListingsPage() {
   const [error, setError] = useState("");
   const [keyword, setKeyword] = useState("");
   const [category, setCategory] = useState("すべて");
+  const [tradeFilter, setTradeFilter] = useState("すべて");
 
   useEffect(() => {
     let active = true;
@@ -24,7 +25,7 @@ export default function ListingsPage() {
       try {
         const supabase = createClient();
         const { data, error } = await supabase.from("listings")
-          .select("id,title,category,species,price,description,photo_url,created_at")
+          .select("id,title,category,species,price,description,photo_url,created_at,listing_type")
           .eq("status", "approved").order("created_at", { ascending: false }).limit(60);
         if (error) throw error;
         if (active) setItems((data ?? []) as Listing[]);
@@ -40,7 +41,8 @@ export default function ListingsPage() {
     const matchesCategory = category === "すべて" || item.category === category;
     const q = keyword.trim().toLowerCase();
     const matchesText = !q || [item.title, item.species ?? "", item.description].join(" ").toLowerCase().includes(q);
-    return matchesCategory && matchesText;
+    const matchesTrade = tradeFilter === "すべて" || (tradeFilter === "販売" && item.listing_type !== "trade") || (tradeFilter === "交換" && item.listing_type !== "sale");
+    return matchesCategory && matchesText && matchesTrade;
   });
 
   return <main className="shell page-shell">
@@ -48,7 +50,8 @@ export default function ListingsPage() {
     <section className="page-heading"><p className="eyebrow">MARKETPLACE</p><h1>商品を探す</h1><p className="muted">クワガタ・カブトムシと飼育用品</p></section>
     <div className="searchbar"><span>⌕</span><input value={keyword} onChange={e => setKeyword(e.target.value)} placeholder="種類・産地・商品名で検索" /><button className="button gold" onClick={() => setKeyword(keyword.trim())}>検索</button></div>
     <div className="category-list">{["すべて","クワガタ","カブトムシ","幼虫","用品"].map(c => <button key={c} className={category === c ? "category active" : "category"} onClick={() => setCategory(c)}>{c}</button>)}</div>
+    <div className="category-list" aria-label="取引方法">{["すべて","販売","交換"].map(c => <button key={c} className={tradeFilter === c ? "category active" : "category"} onClick={() => setTradeFilter(c)}>{c}</button>)}</div>
     {loading ? <p className="muted">商品を読み込み中...</p> : error ? <p className="notice">{error}<br/>Supabaseのテーブル設定が必要な場合は、同梱の supabase/schema.sql を実行してください。</p> : filtered.length === 0 ? <div className="empty-market"><div className="empty-icon">✧</div><h2>掲載中の商品はまだありません</h2><p>最初の商品を出品して、マーケットを盛り上げましょう。</p><Link className="button gold" href="/listings/new">出品してみる</Link></div> :
-      <div className="listing-grid">{filtered.map(item => <Link className="listing-card" href={"/listings/"+item.id} key={item.id}><img src={item.photo_url} alt={item.title}/><div className="listing-info"><span className="listing-category">{item.category}</span><h2>{item.title}</h2>{item.species && <p className="muted">{item.species}</p>}<strong>¥{item.price.toLocaleString("ja-JP")}</strong></div></Link>)}</div>}
+      <div className="listing-grid">{filtered.map(item => <Link className="listing-card" href={"/listings/"+item.id} key={item.id}><img src={item.photo_url} alt={item.title}/><div className="listing-info"><span className="listing-category">{item.category}</span><h2>{item.title}</h2>{item.species && <p className="muted">{item.species}</p>}<strong>{item.listing_type === "trade" ? "交換希望" : item.price === null ? "価格未設定" : "¥"+item.price.toLocaleString("ja-JP")}</strong>{item.listing_type === "both" && <span className="listing-category">販売・交換</span>}</div></Link>)}</div>}
   </main>;
 }
