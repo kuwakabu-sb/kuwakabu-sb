@@ -74,10 +74,12 @@ export default function AdminReviewPage() {
       if (status === "rejected" && (!reviewNote || reviewNote.length < 5 || reviewNote.length > 500)) {
         throw new Error("非承認理由を5〜500文字で入力してください。");
       }
-      const { error } = await createClient().from("listings")
+      const { data: updated, error } = await createClient().from("listings")
         .update({ status, review_note: reviewNote, updated_at: new Date().toISOString() })
-        .eq("id", item.id).eq("status", "pending_review");
+        .eq("id", item.id).eq("status", "pending_review")
+        .select("id").maybeSingle();
       if (error) throw error;
+      if (!updated) throw new Error("この商品はすでに審査状態が変更されています。再読み込みしてください。");
       setItems(current => current.filter(entry => entry.id !== item.id));
       setMessage(`「${item.title}」を${label}しました。`);
     } catch (error) {
