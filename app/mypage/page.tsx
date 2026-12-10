@@ -8,6 +8,7 @@ import { createClient } from "../../client";
 type MyListing = {
   id: string; title: string; category: string; price: number | null; listing_type: "sale" | "trade" | "both";
   status: "pending_review" | "approved" | "rejected" | "sold" | "exchanged"; created_at: string;
+  photo_url: string; photo_urls: string[] | null;
 };
 type Favorite = { listing_id: string; listings: { title: string; price: number | null; photo_url: string } | null };
 type ExchangeRequest = {
@@ -72,7 +73,7 @@ export default function MyPage() {
     if (!user) { router.replace("/"); return; }
     const inquirySelect = "id,listing_id,buyer_id,message,created_at,read_at,seller_reply,replied_at,listings(title)";
     const [{ data, error }, { data: inquiryData, error: inquiryError }, { data: sentData, error: sentError }] = await Promise.all([
-      supabase.from("listings").select("id,title,category,price,listing_type,status,created_at")
+      supabase.from("listings").select("id,title,category,price,listing_type,status,created_at,photo_url,photo_urls")
         .eq("seller_id", user.id).order("created_at", { ascending: false }),
       supabase.from("listing_inquiries").select(inquirySelect)
         .eq("seller_id", user.id).order("created_at", { ascending: false }).limit(50),
@@ -152,11 +153,27 @@ export default function MyPage() {
     if (!window.confirm(`「${item.title}」の出品申請を取り消しますか？`)) return;
     setBusyId(item.id); setMessage("");
     try {
-      const { error } = await createClient().from("listings").delete()
-        .eq("id", item.id).eq("status", "pending_review");
+      const supabase = createClient();
+      const { data: deletedListing, error } = await supabase.from("listings").delete()
+        .eq("id", item.id).eq("status", "pending_review").select("id").maybeSingle();
       if (error) throw error;
+      if (!deletedListing) throw new Error("この出品は審査中ではないため、取り消せません。ページを再読み込みしてください。");
       setItems(current => current.filter(entry => entry.id !== item.id));
-      setMessage("出品申請を取り消しました。");
+
+      const marker = "/storage/v1/object/public/listing-photos/";
+      const photoPaths = [...new Set([item.photo_url, ...(item.photo_urls ?? [])]
+        .filter((url): url is string => typeof url === "string" && url.includes(marker))
+        .map(url => decodeURIComponent(url.split(marker)[1].split("?")[0]))
+        .filter(path => path.startsWith(accountId + "/")))];
+      if (photoPaths.length > 0) {
+        const { error: cleanupError } = await supabase.storage.from("listing-photos").remove(photoPaths);
+        if (cleanupError) {
+          console.error("申請取消後の写真削除に失敗しました。", cleanupError);
+          setMessage("出品申請は取り消しましたが、写真の削除に失敗しました。時間をおいて管理者に連絡してください。");
+          return;
+        }
+      }
+      setMessage("出品申請を取り消し、登録写真も削除しました。");
     } catch (error) { setMessage(error instanceof Error ? error.message : "取り消しに失敗しました。"); }
     finally { setBusyId(""); }
   }
