@@ -50,7 +50,7 @@ export default function ListingsPage() {
     const matchesLocation = !place || searchable.includes(place);
     const matchesTrade = tradeFilter === "すべて" || (tradeFilter === "販売" && item.listing_type !== "trade") || (tradeFilter === "交換" && item.listing_type !== "sale");
     const matchesPrice = !maxPrice || item.price === null || item.price <= Number(maxPrice);
-    const sizes = Array.from(searchable.matchAll(/(?:^|\\D)(\\d{2,3}(?:\\.\\d)?)\\s*mm/gi), match => Number(match[1]));
+    const sizes = Array.from(searchable.matchAll(/(?:^|\D)(\d{2,3}(?:\.\d)?)\s*mm/gi), match => Number(match[1]));
     const matchesSize = !minSize || sizes.some(size => size >= Number(minSize));
     return matchesCategory && matchesText && matchesLocation && matchesTrade && matchesPrice && matchesSize;
   }).sort((a, b) => {
