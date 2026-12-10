@@ -44,7 +44,7 @@ export default function AdminFeesPage() {
     }
     const { data, error: queryError } = await supabase.from("platform_fee_ledger")
       .select("id,order_id,exchange_request_id,payer_id,fee_kind,base_amount,rate_basis_points,fee_amount,status,created_at,settled_at,settlement_reference,settlement_note")
-      .order("created_at", { ascending: false }).limit(200);
+      .order("created_at", { ascending: false });
     if (queryError) throw queryError;
     setFees((data ?? []) as Fee[]);
   }, [router]);
@@ -129,7 +129,7 @@ export default function AdminFeesPage() {
         <p className="form-hint">入金を実際に確認した後でのみ「支払済みにする」を押してください。アプリは銀行・PayPayの入金を自動照合しません。</p>
       </section>
       <section className="inbox-section">
-        <div className="section-heading"><div><p className="eyebrow">FEE LEDGER</p><h2>手数料記録</h2></div><span className="muted">{loading ? "読み込み中..." : fees.length + " 件（最新200件）"}</span></div>
+        <div className="section-heading"><div><p className="eyebrow">FEE LEDGER</p><h2>手数料記録</h2></div><span className="muted">{loading ? "読み込み中..." : fees.length + " 件"}</span></div>
         {loading ? <p className="muted">台帳を読み込んでいます...</p>
           : fees.length === 0 ? <p className="muted">手数料記録はまだありません。</p>
           : <div className="inquiry-list">{fees.map(fee => <article className="inquiry-card" key={fee.id}>
