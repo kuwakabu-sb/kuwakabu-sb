@@ -8,7 +8,7 @@ import { createClient } from "../../../../client";
 type Listing = { id: string; title: string; seller_id: string; status: string; listing_type: string };
 type Request = {
   id: string; requester_id: string; offered_listing_id: string | null;
-  offer_description: string; cash_from_requester: number; cash_from_owner: number; status: string; created_at: string;
+  offer_description: string; cash_from_requester: number; cash_from_owner: number; owner_confirmed_at: string | null; requester_confirmed_at: string | null; status: string; created_at: string;
 };
 type Offered = { id: string; title: string; category: string; species: string | null; photo_url: string; price: number | null };
 type Profile = { id: string; nickname: string };
@@ -40,7 +40,7 @@ export default function ExchangeApplicantsPage() {
     if (target.seller_id !== user.id) throw new Error("この交換希望者一覧を見る権限がありません。");
     setListing(target as Listing);
     const { data: rows, error: requestError } = await supabase.from("exchange_requests")
-      .select("id,requester_id,offered_listing_id,offer_description,cash_from_requester,cash_from_owner,status,created_at")
+      .select("id,requester_id,offered_listing_id,offer_description,cash_from_requester,cash_from_owner,owner_confirmed_at,requester_confirmed_at,status,created_at")
       .eq("listing_id", listingId).order("created_at", { ascending: true });
     if (requestError) throw requestError;
     const requestRows = (rows ?? []) as Request[];
@@ -96,7 +96,7 @@ export default function ExchangeApplicantsPage() {
     {loading ? <p className="muted">読み込み中...</p> : <>
       {negotiating && <section className="inquiry-panel">
         <h2>現在交渉中の相手がいます</h2>
-        <p>交渉がまとまらない場合は「交渉失敗」にすると、ほかの選考待ち候補を選べます。</p>
+        <p>交渉がまとまらない場合は「交渉失敗」にすると、ほかの選考待ち候補を選べます。</p><p className="form-hint">出品者の完了確認：{negotiating.owner_confirmed_at ? "確認済み" : "未確認"} ／ 希望者の完了確認：{negotiating.requester_confirmed_at ? "確認済み" : "未確認"}</p>
         <Link className="button gold" href={`/exchange/${negotiating.id}`}>交渉チャットを開く</Link>
         <div className="actions"><button className="button outline" disabled={!!busyId} onClick={() => runAction(negotiating.id, "fail_exchange_negotiation")}>交渉失敗にする</button>
           <button className="button gold" disabled={!!busyId} onClick={() => runAction(negotiating.id, "confirm_exchange_completion")}>交換完了を確認する</button></div>
