@@ -39,3 +39,11 @@ create policy "Sellers can mark inquiries read"
   on public.listing_inquiries for update to authenticated
   using (auth.uid() = seller_id)
   with check (auth.uid() = seller_id);
+
+
+-- Sellers may only transition their own published listings to sold.
+drop policy if exists "Sellers can mark own approved listings sold" on public.listings;
+create policy "Sellers can mark own approved listings sold"
+  on public.listings for update to authenticated
+  using (auth.uid() = seller_id and status = 'approved')
+  with check (auth.uid() = seller_id and status = 'sold');
