@@ -96,3 +96,41 @@ create trigger listings_flag_unusual_price
 after insert or update of price, category on public.listings
 for each row execute function public.flag_unusual_listing_price();
 revoke execute on function public.flag_unusual_listing_price() from public, anon, authenticated;
+
+-- Permit owners to edit fields while keeping an approved listing approved.
+-- Sellers may only transition approved -> sold; only admins can approve/reject.
+create or replace function public.guard_listing_owner_update()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+begin
+  if (select auth.jwt())->'app_metadata'->>'role' = 'admin' then
+    return new;
+  end if;
+  if (old.seller_id = (select auth.uid())) then
+    if old.status = 'pending_review' and new.status <> 'pending_review' then
+      raise exception '審査中の出品ステータスは変更できません。';
+    elsif old.status = 'approved' and new.status not in ('approved','sold') then
+      raise exception '掲載中の商品は掲載中または売却済みにのみ変更できます。';
+    elsif old.status not in ('pending_review','approved') then
+      raise exception 'この商品は編集できません。';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists listings_guard_owner_update on public.listings;
+create trigger listings_guard_owner_update before update on public.listings
+for each row execute function public.guard_listing_owner_update();
+revoke execute on function public.guard_listing_owner_update() from public, anon, authenticated;
+
+drop policy if exists "Owners and admins can update listings" on public.listings;
+create policy "Owners and admins can update listings" on public.listings
+for update to authenticated
+using (
+  ((select auth.uid()) = seller_id and status in ('pending_review','approved'))
+  or (((select auth.jwt())->'app_metadata'->>'role') = 'admin' and status = 'pending_review')
+)
+with check (
+  (((select auth.uid()) = seller_id) and status in ('pending_review','approved','sold'))
+  or (((select auth.jwt())->'app_metadata'->>'role') = 'admin' and status in ('approved','rejected'))
+);
