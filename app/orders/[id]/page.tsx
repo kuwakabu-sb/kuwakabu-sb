@@ -10,6 +10,7 @@ type Order = {
   listing_title_snapshot: string; item_price: number; shipping_amount: number;
   shipping_payer: "buyer" | "seller" | "to_be_agreed";
   payment_method: "paypay" | "cod"; payment_status: string; order_status: string;
+  shipping_terms_confirmed_at: string | null;
   shipping_carrier: string | null; tracking_number: string | null;
   buyer_note: string | null; seller_note: string | null; created_at: string;
 };
@@ -48,7 +49,7 @@ export default function OrderDetailPage() {
         const [{ data: { user }, error: authError }, { data, error: orderError }] = await Promise.all([
           supabase.auth.getUser(),
           supabase.from("marketplace_orders")
-            .select("id,listing_id,buyer_id,seller_id,listing_title_snapshot,item_price,shipping_amount,shipping_payer,payment_method,payment_status,order_status,shipping_carrier,tracking_number,buyer_note,seller_note,created_at")
+            .select("id,listing_id,buyer_id,seller_id,listing_title_snapshot,item_price,shipping_amount,shipping_payer,payment_method,payment_status,order_status,shipping_terms_confirmed_at,shipping_carrier,tracking_number,buyer_note,seller_note,created_at")
             .eq("id", params.id).single(),
         ]);
         if (authError) throw authError;
@@ -92,6 +93,25 @@ export default function OrderDetailPage() {
       window.location.reload();
     } catch (e) {
       setActionMessage(e instanceof Error ? e.message : "送料条件を保存できませんでした。");
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
+  async function confirmShippingTerms() {
+    if (!order || order.order_status !== "accepted" || order.shipping_terms_confirmed_at) return;
+    setActionBusy(true);
+    setActionMessage("");
+    try {
+      const { error } = await createClient().rpc("confirm_marketplace_order_shipping", {
+        p_order_id: order.id,
+        p_expected_shipping_amount: order.shipping_amount,
+        p_expected_shipping_payer: order.shipping_payer,
+      });
+      if (error) throw error;
+      window.location.reload();
+    } catch (e) {
+      setActionMessage(e instanceof Error ? e.message : "送料条件を確認できませんでした。");
     } finally {
       setActionBusy(false);
     }
@@ -184,6 +204,14 @@ export default function OrderDetailPage() {
             <p className="form-hint">出品者の承認をお待ちください。承認前であれば、購入申請を取り消して商品を再び購入可能な状態に戻せます。</p>
             <button className="button outline full" disabled={actionBusy} onClick={cancelPendingOrder}>購入申請を取り消す</button>
           </div>}
+          {userId === order.buyer_id && order.order_status === "accepted" && <div className="inquiry-panel">
+            <h3>送料条件の確認</h3>
+            <p>送料：{order.shipping_amount.toLocaleString("ja-JP")}円 ／ 負担者：{order.shipping_payer === "buyer" ? "購入者" : order.shipping_payer === "seller" ? "出品者" : "未設定"}</p>
+            {order.shipping_terms_confirmed_at
+              ? <p className="form-hint">送料条件を確認済みです。出品者の発送をお待ちください。</p>
+              : <><p className="form-hint">出品者が設定した送料と負担者を確認してください。内容に同意できる場合のみ確認してください。</p>
+                <button className="button gold full" disabled={actionBusy || !["buyer","seller"].includes(order.shipping_payer)} onClick={confirmShippingTerms}>送料条件に同意する</button></>}
+          </div>}
           {userId === order.seller_id && order.order_status === "pending_seller_acceptance" && <div className="inquiry-panel">
             <h3>購入申請への対応</h3>
             <div className="actions">
@@ -196,10 +224,11 @@ export default function OrderDetailPage() {
             <label>送料（円）<input type="number" min="0" max="99999999" step="1" value={shippingAmount} onChange={e => setShippingAmount(e.target.value)} /></label>
             <label>送料を負担する人<select value={shippingPayer} onChange={e => setShippingPayer(e.target.value as "" | "buyer" | "seller")}><option value="">選択してください</option><option value="buyer">購入者</option><option value="seller">出品者</option></select></label>
             <button className="button outline full" disabled={actionBusy || !shippingPayer} onClick={saveShippingTerms}>送料条件を保存</button>
-            <p className="form-hint">送料は購入者と出品者で確認してから保存してください。運営手数料3％の計算には送料を含めません。</p>
+            <p className="form-hint">保存後、購入者が送料と負担者に同意すると発送できます。条件を変更すると再確認が必要です。運営手数料3％の計算には送料を含めません。</p>
+            <p className="form-hint">{order.shipping_terms_confirmed_at ? "購入者の送料条件確認済み" : "購入者の送料条件確認待ち"}</p>
             <label>配送会社<input value={shippingCarrier} onChange={e => setShippingCarrier(e.target.value)} maxLength={80} placeholder="例：ヤマト運輸" /></label>
             <label>追跡番号<input value={trackingNumber} onChange={e => setTrackingNumber(e.target.value)} maxLength={100} placeholder="追跡番号" /></label>
-            <button className="button gold full" disabled={actionBusy || !shippingCarrier.trim() || !trackingNumber.trim() || !shippingPayer} onClick={() => updateOrder("ship")}>発送済みにする</button>
+            <button className="button gold full" disabled={actionBusy || !shippingCarrier.trim() || !trackingNumber.trim() || !shippingPayer || !order.shipping_terms_confirmed_at} onClick={() => updateOrder("ship")}>発送済みにする</button>
             {order.payment_method === "paypay" && order.payment_status !== "confirmed" && <p className="form-hint">PayPayの入金確認が完了するまで発送操作はできません。</p>}
             {order.payment_method === "cod" && <p className="form-hint">着払いは配送会社が配達時に代金を回収します。集金確認後、運営側で確認状態を更新します。</p>}
           </div>}
