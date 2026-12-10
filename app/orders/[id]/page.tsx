@@ -31,6 +31,10 @@ export default function OrderDetailPage() {
   const [userId, setUserId] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [actionBusy, setActionBusy] = useState(false);
+  const [actionMessage, setActionMessage] = useState("");
+  const [shippingCarrier, setShippingCarrier] = useState("");
+  const [trackingNumber, setTrackingNumber] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -58,6 +62,26 @@ export default function OrderDetailPage() {
     return () => { active = false; };
   }, [params.id]);
 
+  async function updateOrder(action: "accept" | "reject" | "ship" | "complete") {
+    if (!order) return;
+    setActionBusy(true);
+    setActionMessage("");
+    try {
+      const { error } = await createClient().rpc("update_marketplace_order", {
+        p_order_id: order.id,
+        p_action: action,
+        p_shipping_carrier: action === "ship" ? shippingCarrier.trim() : null,
+        p_tracking_number: action === "ship" ? trackingNumber.trim() : null,
+      });
+      if (error) throw error;
+      window.location.reload();
+    } catch (e) {
+      setActionMessage(e instanceof Error ? e.message : "注文を更新できませんでした。");
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
   return (
     <main className="shell page-shell">
       <header className="topbar">
@@ -84,8 +108,26 @@ export default function OrderDetailPage() {
           {order.tracking_number && <div className="profile-line"><span>追跡番号</span><b>{order.tracking_number}</b></div>}
           {order.buyer_note && <div className="profile-line"><span>購入者メモ</span><b>{order.buyer_note}</b></div>}
           <p className="form-hint">注文申請を記録しました。現在はPayPay決済と配送会社の着払い集金が未接続です。この画面から支払いは行われません。</p>
-          {userId === order.buyer_id && <p className="form-hint">出品者の承認・発送連絡をお待ちください。</p>}
-          {userId === order.seller_id && <p className="form-hint">購入申請が届いています。出品者側の承認・発送管理機能は次の実装段階です。</p>}
+          {userId === order.buyer_id && order.order_status === "pending_seller_acceptance" && <p className="form-hint">出品者の承認をお待ちください。</p>}
+          {userId === order.seller_id && order.order_status === "pending_seller_acceptance" && <div className="inquiry-panel">
+            <h3>購入申請への対応</h3>
+            <div className="actions">
+              <button className="button gold" disabled={actionBusy} onClick={() => updateOrder("accept")}>注文を承認</button>
+              <button className="button outline" disabled={actionBusy} onClick={() => updateOrder("reject")}>注文を辞退</button>
+            </div>
+          </div>}
+          {userId === order.seller_id && order.order_status === "accepted" && <div className="inquiry-panel">
+            <h3>発送情報を登録</h3>
+            <label>配送会社<input value={shippingCarrier} onChange={e => setShippingCarrier(e.target.value)} maxLength={80} placeholder="例：ヤマト運輸" /></label>
+            <label>追跡番号<input value={trackingNumber} onChange={e => setTrackingNumber(e.target.value)} maxLength={100} placeholder="追跡番号" /></label>
+            <button className="button gold full" disabled={actionBusy || !shippingCarrier.trim() || !trackingNumber.trim()} onClick={() => updateOrder("ship")}>発送済みにする</button>
+            {order.payment_method === "paypay" && order.payment_status !== "confirmed" && <p className="form-hint">PayPayの入金確認が完了するまで発送操作はできません。</p>}
+            {order.payment_method === "cod" && <p className="form-hint">着払いは配送会社が配達時に代金を回収します。集金確認後、運営側で確認状態を更新します。</p>}
+          </div>}
+          {userId === order.buyer_id && order.order_status === "shipped" && order.payment_status === "confirmed" && <button className="button gold full" disabled={actionBusy} onClick={() => updateOrder("complete")}>受取を確認して取引完了</button>}
+          {userId === order.buyer_id && order.order_status === "shipped" && order.payment_status === "cod_collected" && <button className="button gold full" disabled={actionBusy} onClick={() => updateOrder("complete")}>受取を確認して取引完了</button>}
+          {userId === order.buyer_id && order.order_status === "shipped" && order.payment_method === "cod" && order.payment_status === "cod_pending" && <p className="form-hint">配送会社の着払い集金確認後、受取完了操作ができるようになります。</p>}
+          {actionMessage && <p className="notice" role="status">{actionMessage}</p>}
           <div className="actions"><Link className="button outline" href={"/listings/" + order.listing_id}>商品ページ</Link><Link className="button gold" href="/mypage">マイページ</Link></div>
         </section>
       )}
