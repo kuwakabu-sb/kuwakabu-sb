@@ -182,9 +182,10 @@ export default function MyPage() {
     if (!window.confirm(`「${item.title}」を売却済みにしますか？`)) return;
     setBusyId(item.id); setMessage("");
     try {
-      const { error } = await createClient().from("listings").update({ status: "sold" })
-        .eq("id", item.id).eq("status", "approved");
+      const { data: updated, error } = await createClient().from("listings").update({ status: "sold" })
+        .eq("id", item.id).eq("status", "approved").select("id").maybeSingle();
       if (error) throw error;
+      if (!updated) throw new Error("この商品はすでに状態が変更されています。ページを再読み込みしてください。");
       setItems(current => current.map(entry => entry.id === item.id ? { ...entry, status: "sold" } : entry));
       setMessage("売却済みに変更しました。");
     } catch (error) { setMessage(error instanceof Error ? error.message : "変更できませんでした。"); }
@@ -211,10 +212,11 @@ export default function MyPage() {
     setBusyId(item.id); setMessage("");
     try {
       const now = new Date().toISOString();
-      const { error } = await createClient().from("listing_inquiries")
+      const { data: updated, error } = await createClient().from("listing_inquiries")
         .update({ seller_reply: reply, replied_at: now, read_at: item.read_at ?? now })
-        .eq("id", item.id);
+        .eq("id", item.id).select("id").maybeSingle();
       if (error) throw error;
+      if (!updated) throw new Error("お問い合わせが見つからないか、返信権限がありません。ページを再読み込みしてください。");
       setInquiries(current => current.map(entry => entry.id === item.id
         ? { ...entry, seller_reply: reply, replied_at: now, read_at: entry.read_at ?? now } : entry));
       setMessage("返信を送信しました。");
