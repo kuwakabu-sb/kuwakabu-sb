@@ -18,6 +18,8 @@ export default function ListingsPage() {
 
   useEffect(() => {
     let active = true;
+    const initialQuery = new URLSearchParams(window.location.search).get("q");
+    if (initialQuery) setKeyword(initialQuery);
     async function load() {
       try {
         const supabase = createClient();
