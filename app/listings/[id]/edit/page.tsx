@@ -37,7 +37,7 @@ export default function EditListingPage() {
       if(title.trim().length<1||title.trim().length>100)throw new Error("商品名は1〜100文字で入力してください。");
       if(description.trim().length<10||description.trim().length>3000)throw new Error("商品説明は空白を除いて10〜3000文字で入力してください。");
       if(listingType!=="sale"&&(tradeWant.trim().length<5||tradeWant.trim().length>1000))throw new Error("交換希望条件は空白を除いて5〜1000文字で入力してください。");
-      if(listingType!=="trade"&&(!price||Number(price)<1))throw new Error("販売価格を入力してください。");
+      if(listingType!=="trade"){const amount=Number(price);if(!price||!Number.isInteger(amount)||amount<1||amount>99999999)throw new Error("販売価格は1〜99,999,999円の整数で入力してください。");}
       const {data:updated,error}=await createClient().from("listings").update({title:title.trim(),category,species:species.trim()||null,price:listingType==="trade"?null:Number(price),description:description.trim(),status:"pending_review",listing_type:listingType,trade_want:listingType==="sale"?null:tradeWant.trim(),allow_cash_difference:listingType!=="sale"&&allowCashDifference,updated_at:new Date().toISOString()}).eq("id",id).eq("seller_id",user.id).select("id,status").single();
       if(error)throw error;
       if(!updated)throw new Error("更新対象が見つかりませんでした。");
