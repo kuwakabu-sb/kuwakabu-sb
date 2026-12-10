@@ -10,10 +10,18 @@ export default function NewListingPage() {
   const [listingType,setListingType]=useState<"sale"|"trade"|"both">("sale");
   const [tradeWant,setTradeWant]=useState(""); const [allowCashDifference,setAllowCashDifference]=useState(false);
   const [species,setSpecies]=useState(""); const [price,setPrice]=useState("");
-  const [description,setDescription]=useState(""); const [photo,setPhoto]=useState<File|null>(null);\n  const [photoPreview,setPhotoPreview]=useState("");
+  const [description,setDescription]=useState(""); const [photo,setPhoto]=useState<File|null>(null);
+  const [photoPreview,setPhotoPreview]=useState("");
   const [busy,setBusy]=useState(false); const [message,setMessage]=useState("");
 
-  useEffect(() => {\n    if (!photo) { setPhotoPreview(""); return; }\n    const url = URL.createObjectURL(photo);\n    setPhotoPreview(url);\n    return () => URL.revokeObjectURL(url);\n  }, [photo]);\n\n  async function submit(e:FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    if (!photo) { setPhotoPreview(""); return; }
+    const url = URL.createObjectURL(photo);
+    setPhotoPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photo]);
+
+  async function submit(e:FormEvent<HTMLFormElement>) {
     e.preventDefault(); setBusy(true); setMessage("");
     try {
       if (!photo) throw new Error("商品写真を1枚以上選択してください。");
@@ -34,9 +42,9 @@ export default function NewListingPage() {
         seller_id:user.id,title:title.trim(),category,species:species.trim()||null,
         price:listingType === "trade" ? null : Number(price),description:description.trim(),photo_url:publicUrl,
         listing_type:listingType,trade_want:listingType === "sale" ? null : tradeWant.trim(),allow_cash_difference:listingType !== "sale" && allowCashDifference
-      });
+      }).select("status").single();
       if(insertError) throw insertError;
-      setMessage("出品申請を受け付けました。管理者の確認後に商品一覧へ掲載されます。");
+      setMessage(createdListing?.status === "approved" ? "出品が完了しました。商品一覧に公開されています。" : "出品を受け付けました。価格などの確認が必要なため、管理者の確認後に公開されます。");
       setTitle("");setSpecies("");setPrice("");setDescription("");setPhoto(null);setTradeWant("");setListingType("sale");setAllowCashDifference(false);
       const input=document.getElementById("listing-photo") as HTMLInputElement|null;
       if(input) input.value="";
