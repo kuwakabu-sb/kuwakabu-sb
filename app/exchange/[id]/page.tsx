@@ -56,6 +56,22 @@ export default function ExchangeChatPage() {
     return ()=>{active=false;};
   },[id]);
 
+  useEffect(() => {
+    const supabase = createClient();
+    const channel = supabase.channel(`exchange-messages-${id}`)
+      .on("postgres_changes", {
+        event: "INSERT",
+        schema: "public",
+        table: "exchange_messages",
+        filter: `exchange_request_id=eq.${id}`,
+      }, (payload) => {
+        const incoming = payload.new as Msg;
+        setMessages(current => current.some(item => item.id === incoming.id) ? current : [...current, incoming]);
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [id]);
+
   async function send(e:FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!request || !draft.trim() || request.status!=="negotiating") return;
@@ -109,7 +125,7 @@ export default function ExchangeChatPage() {
           <p className="muted">商品同士だけの交換は手数料0円。現金差額がある場合は差額の3％が運営手数料です。</p></div>
       </section>
       <section className="inbox-section">
-        <div className="section-heading"><div><p className="eyebrow">PRIVATE MESSAGES</p><h2>メッセージ</h2></div><button className="button outline" onClick={()=>load()}>更新</button></div>
+        <div className="section-heading"><div><p className="eyebrow">PRIVATE MESSAGES</p><h2>メッセージ</h2></div><span className="muted">新着メッセージは自動で反映されます</span><button className="button outline" onClick={()=>load()}>再読み込み</button></div>
         <div className="inquiry-list">{messages.length===0?<p className="muted">まだメッセージはありません。</p>:messages.map(m=><article className="inquiry-card" key={m.id}>
           <div className="inquiry-meta"><b>{m.sender_id===userId?"あなた":"相手"}</b><span className="muted">{new Date(m.created_at).toLocaleString("ja-JP")}</span></div><p>{m.message}</p></article>)}</div>
         {request.status==="negotiating"?<form className="listing-form inquiry-form" onSubmit={send}>
