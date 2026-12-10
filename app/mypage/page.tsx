@@ -11,6 +11,7 @@ type MyListing = {
   photo_url: string; photo_urls: string[] | null; review_note: string | null;
 };
 type Favorite = { listing_id: string; listings: { title: string; price: number | null; photo_url: string } | null };
+type MyFee = { id: string; fee_kind: "sale" | "exchange_difference"; base_amount: number; fee_amount: number; created_at: string; order_id: string | null; exchange_request_id: string | null };
 type MyOrder = {
   id: string; listing_title_snapshot: string; item_price: number; shipping_amount: number;
   shipping_payer: "buyer" | "seller" | "to_be_agreed"; payment_method: "paypay" | "cod";
@@ -46,6 +47,7 @@ export default function MyPage() {
   const [sentInquiries, setSentInquiries] = useState<Inquiry[]>([]);
   const [unreadMessageCounts, setUnreadMessageCounts] = useState<Record<string, number>>({});
   const [favorites, setFavorites] = useState<Favorite[]>([]);
+  const [dueFees, setDueFees] = useState<MyFee[]>([]);
   const [receivedExchanges, setReceivedExchanges] = useState<ExchangeRequest[]>([]);
   const [sentExchanges, setSentExchanges] = useState<ExchangeRequest[]>([]);
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
@@ -77,6 +79,11 @@ export default function MyPage() {
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError) throw authError;
     if (!user) { router.replace("/"); return; }
+    const { data: feeData, error: feeError } = await supabase.from("platform_fee_ledger")
+      .select("id,fee_kind,base_amount,fee_amount,created_at,order_id,exchange_request_id")
+      .eq("payer_id", user.id).eq("status", "due")
+      .order("created_at", { ascending: false }).limit(50);
+    if (feeError) setMessage("未払い手数料を読み込めませんでした。");
     const inquirySelect = "id,listing_id,buyer_id,message,created_at,read_at,seller_reply,replied_at,listings(title)";
     const [{ data, error }, { data: inquiryData, error: inquiryError }, { data: sentData, error: sentError }, { data: receivedOrderData, error: receivedOrderError }, { data: sentOrderData, error: sentOrderError }] = await Promise.all([
       supabase.from("listings").select("id,title,category,price,listing_type,status,created_at,photo_url,photo_urls,review_note")
@@ -114,6 +121,7 @@ export default function MyPage() {
     setSentInquiries((sentData ?? []) as unknown as Inquiry[]);
     await loadUnreadMessageCounts(user.id, [...new Set([...(inquiryData ?? []).map(item => item.id), ...(sentData ?? []).map(item => item.id)])]);
     setFavorites((favoriteData ?? []) as unknown as Favorite[]);
+    setDueFees((feeData ?? []) as MyFee[]);
     setReceivedExchanges((receivedExchangeData ?? []) as unknown as ExchangeRequest[]);
     setSentExchanges((sentExchangeData ?? []) as unknown as ExchangeRequest[]);
   }
@@ -271,6 +279,22 @@ export default function MyPage() {
           <p className="eyebrow">ACCOUNT</p><h2>{nickname} さん</h2>
           <div className="profile-line"><span>メールアドレス</span><b>{email}</b></div>
           <div className="actions"><Link className="button gold" href="/listings/new">商品を出品する</Link><button className="button outline" onClick={signOut} disabled={busy}>{busy ? "処理中..." : "ログアウト"}</button></div>
+        </section>
+        <section className="inbox-section">
+          <div className="section-heading"><div><p className="eyebrow">PLATFORM FEES</p><h2>未払いの運営手数料</h2></div><span className="muted">{dueFees.length} 件</span></div>
+          {dueFees.length === 0 ? <p className="muted">未払いの運営手数料はありません。</p> : <>
+            <div className="auth-card">
+              <p className="eyebrow">PAYMENT REQUIRED</p>
+              <h2>未払い合計：¥{dueFees.reduce((sum, fee) => sum + fee.fee_amount, 0).toLocaleString("ja-JP")}</h2>
+              <p className="form-hint">売買は商品価格の3％、現金差額のある交換は差額の3％です。送料は含みません。支払先・送金方法は運営からの案内をご確認ください。入金確認前は新しい出品申請・交換申請が制限されます。</p>
+            </div>
+            <div className="inquiry-list">{dueFees.map(fee => <article className="inquiry-card" key={fee.id}>
+              <div className="inquiry-meta"><b>{fee.fee_kind === "sale" ? "売買成立手数料" : "交換差額手数料"}</b><span className="muted">{new Date(fee.created_at).toLocaleDateString("ja-JP")}</span></div>
+              <p>計算対象：¥{fee.base_amount.toLocaleString("ja-JP")} ／ 未払い：<b>¥{fee.fee_amount.toLocaleString("ja-JP")}</b></p>
+              {fee.order_id && <Link className="button outline" href={"/orders/" + fee.order_id}>注文詳細</Link>}
+              <small className="muted">記録ID：{fee.id}</small>
+            </article>)}</div>
+          </>}
         </section>
         <section className="inbox-section">
           <div className="section-heading"><div><p className="eyebrow">MY ORDERS</p><h2>注文・購入履歴</h2></div><span className="muted">{orders.length} 件</span></div>
