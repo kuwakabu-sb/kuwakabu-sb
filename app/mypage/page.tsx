@@ -154,9 +154,10 @@ export default function MyPage() {
     setBusyId(item.id); setMessage("");
     try {
       const supabase = createClient();
-      const { error } = await supabase.from("listings").delete()
-        .eq("id", item.id).eq("status", "pending_review");
+      const { data: deletedListing, error } = await supabase.from("listings").delete()
+        .eq("id", item.id).eq("status", "pending_review").select("id").maybeSingle();
       if (error) throw error;
+      if (!deletedListing) throw new Error("この出品は審査中ではないため、取り消せません。ページを再読み込みしてください。");
       setItems(current => current.filter(entry => entry.id !== item.id));
 
       const marker = "/storage/v1/object/public/listing-photos/";
