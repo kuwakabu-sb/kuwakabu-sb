@@ -52,8 +52,24 @@ export default function MyPage() {
   const [sentExchanges, setSentExchanges] = useState<ExchangeRequest[]>([]);
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [feePaymentReferences, setFeePaymentReferences] = useState<Record<string, string>>({});
-  const [feeReportBusy, setFeeReportBusy] = useState<string | null>(null);
+  const [feeReportBusy, setFeeReportBusy] = useState<string | null>(null);\n  const [termsAccepted, setTermsAccepted] = useState(false);\n  const [termsBusy, setTermsBusy] = useState(false);
   const [message, setMessage] = useState("");
+
+  async function acceptCurrentTerms() {
+    if (!window.confirm("利用規約の3％手数料ルールを確認し、今後の対象取引に適用することに同意しますか？")) return;
+    setTermsBusy(true);
+    setMessage("");
+    try {
+      const { error } = await createClient().rpc("accept_current_terms", { p_terms_version: "2026-12-11" });
+      if (error) throw error;
+      setTermsAccepted(true);
+      setMessage("利用規約への同意を記録しました。");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "同意を記録できませんでした。");
+    } finally {
+      setTermsBusy(false);
+    }
+  }
 
   async function reportFeePayment(feeId: string) {
     const reference = (feePaymentReferences[feeId] ?? "").trim();
@@ -306,6 +322,15 @@ export default function MyPage() {
           <p className="eyebrow">ACCOUNT</p><h2>{nickname} さん</h2>
           <div className="profile-line"><span>メールアドレス</span><b>{email}</b></div>
           <div className="actions"><Link className="button gold" href="/listings/new">商品を出品する</Link><button className="button outline" onClick={signOut} disabled={busy}>{busy ? "処理中..." : "ログアウト"}</button></div>
+        </section>
+        <section className="auth-card" aria-labelledby="terms-acceptance-heading">
+          <p className="eyebrow">TERMS ACCEPTANCE</p>
+          <h2 id="terms-acceptance-heading">運営手数料ルールの同意状況</h2>
+          {termsAccepted ? <p className="form-hint">利用規約（2026年12月11日版）への同意を記録済みです。</p> : <>
+            <p className="form-hint">売買完了時の商品価格3％、現金差額交換の差額3％（差額なし交換0円・送料除外）のルールへの同意がまだ記録されていません。対象取引の完了前に規約を確認してください。</p>
+            <Link className="button outline" href="/terms">利用規約を確認する</Link>
+            <button className="button gold" disabled={termsBusy} onClick={() => void acceptCurrentTerms()}>{termsBusy ? "記録中..." : "規約を確認して同意する"}</button>
+          </>}
         </section>
         <section className="inbox-section" aria-labelledby="platform-fees-heading">
           <div className="section-heading"><div><p className="eyebrow">PLATFORM FEES</p><h2 id="platform-fees-heading">運営手数料のお支払い</h2></div><span className="muted">{dueFees.length} 件</span></div>
