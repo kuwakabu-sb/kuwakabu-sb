@@ -54,10 +54,11 @@ export default function OrderDetailPage() {
         if (authError) throw authError;
         if (!user) throw new Error("注文の確認にはログインが必要です。");
         if (orderError) throw orderError;
-        if (data.buyer_id !== user.id && data.seller_id !== user.id) throw new Error("この注文を確認する権限がありません。");
+        const admin = user.app_metadata?.role === "admin";
+        if (data.buyer_id !== user.id && data.seller_id !== user.id && !admin) throw new Error("この注文を確認する権限がありません。");
         if (active) {
           setUserId(user.id);
-          setIsAdmin(user.app_metadata?.role === "admin");
+          setIsAdmin(admin);
           setOrder(data as Order);
           setShippingAmount(String(data.shipping_amount ?? 0));
           setShippingPayer(data.shipping_payer === "buyer" || data.shipping_payer === "seller" ? data.shipping_payer : "");
