@@ -8,7 +8,7 @@ import { createClient } from "../../../../client";
 type Listing = { id: string; title: string; seller_id: string; status: string; listing_type: string };
 type Request = {
   id: string; requester_id: string; offered_listing_id: string | null;
-  offer_description: string; cash_from_requester: number; status: string; created_at: string;
+  offer_description: string; cash_from_requester: number; cash_from_owner: number; status: string; created_at: string;
 };
 type Offered = { id: string; title: string; category: string; species: string | null; photo_url: string; price: number | null };
 type Profile = { id: string; nickname: string };
@@ -40,7 +40,7 @@ export default function ExchangeApplicantsPage() {
     if (target.seller_id !== user.id) throw new Error("この交換希望者一覧を見る権限がありません。");
     setListing(target as Listing);
     const { data: rows, error: requestError } = await supabase.from("exchange_requests")
-      .select("id,requester_id,offered_listing_id,offer_description,cash_from_requester,status,created_at")
+      .select("id,requester_id,offered_listing_id,offer_description,cash_from_requester,cash_from_owner,status,created_at")
       .eq("listing_id", listingId).order("created_at", { ascending: true });
     if (requestError) throw requestError;
     const requestRows = (rows ?? []) as Request[];
@@ -109,7 +109,7 @@ export default function ExchangeApplicantsPage() {
               <div className="inquiry-meta"><b>{profiles[request.requester_id] || `希望者 ${index + 1}`}</b><span className="muted">{labels[request.status]}</span></div>
               {offer && <div className="listing-card"><img src={offer.photo_url} alt={offer.title}/><div className="listing-info"><h3>{offer.title}</h3><p className="muted">{offer.category}{offer.species ? " ・ " + offer.species : ""}</p>{offer.price !== null && <strong>参考出品価格：¥{offer.price.toLocaleString("ja-JP")}</strong>}</div></div>}
               <p>{request.offer_description}</p>
-              <p className="muted">追加差額の提案：¥{request.cash_from_requester.toLocaleString("ja-JP")}（申請者から）</p>
+              <p className="muted">差額提案：{request.cash_from_requester>0 ? `希望者から出品者へ ¥${request.cash_from_requester.toLocaleString("ja-JP")}` : request.cash_from_owner>0 ? `出品者から希望者へ ¥${request.cash_from_owner.toLocaleString("ja-JP")}` : "現金差額なし"}</p>
               <small className="muted">申込日時：{new Date(request.created_at).toLocaleString("ja-JP")}</small>
               <div className="actions"><button className="button gold" disabled={!!busyId || !!negotiating} onClick={() => runAction(request.id, "select_exchange_candidate")}>{busyId === request.id ? "処理中..." : "この人を選ぶ"}</button></div>
             </article>;
