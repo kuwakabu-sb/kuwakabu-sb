@@ -30,9 +30,9 @@ export default function InquiryConversationPage() {
     const supabase = createClient();
     const { data, error } = await supabase.from("listing_inquiry_messages")
       .select("id,inquiry_id,sender_id,body,created_at")
-      .eq("inquiry_id", params.id).order("created_at", { ascending: true }).limit(200);
+      .eq("inquiry_id", params.id).order("created_at", { ascending: false }).limit(200);
     if (error) throw error;
-    const loadedMessages = (data ?? []) as ChatMessage[];
+    const loadedMessages = ((data ?? []) as ChatMessage[]).reverse();
     setMessages(loadedMessages);
     if (loadedMessages.length === 0) { setMessageReads([]); return; }
 
