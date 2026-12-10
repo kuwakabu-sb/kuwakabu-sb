@@ -16,6 +16,18 @@ grant select, insert on public.exchange_messages to authenticated;
 create index if not exists exchange_messages_request_created_idx
   on public.exchange_messages(exchange_request_id, created_at);
 
+do $
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'exchange_messages'
+  ) then
+    alter publication supabase_realtime add table public.exchange_messages;
+  end if;
+end $;
+
 
 alter table public.exchange_requests
   drop constraint if exists exchange_requests_status_check;
