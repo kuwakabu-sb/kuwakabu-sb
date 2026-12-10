@@ -27,6 +27,7 @@ export default function MyPage() {
   const [busy, setBusy] = useState(false);
   const [email, setEmail] = useState("");
   const [nickname, setNickname] = useState("");
+  const [isAdmin, setIsAdmin] = useState(false);
   const [items, setItems] = useState<MyListing[]>([]);
   const [message, setMessage] = useState("");
 
@@ -50,6 +51,7 @@ export default function MyPage() {
         if (active) {
           setEmail(user.email ?? "");
           setNickname(user.user_metadata?.nickname ?? "会員");
+          setIsAdmin(user.app_metadata?.role === "admin");
           setItems((data ?? []) as MyListing[]);
         }
       } catch (error) {
@@ -61,6 +63,21 @@ export default function MyPage() {
     load();
     return () => { active = false; };
   }, [router]);
+
+  async function cancelPending(item: MyListing) {
+    if (!window.confirm(`「${item.title}」の出品申請を取り消しますか？`)) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      const { error } = await createClient().from("listings").delete()
+        .eq("id", item.id).eq("status", "pending_review");
+      if (error) throw error;
+      setItems(current => current.filter(entry => entry.id !== item.id));
+      setMessage("出品申請を取り消しました。");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "取り消しに失敗しました。");
+    } finally { setBusy(false); }
+  }
 
   async function signOut() {
     setBusy(true);
@@ -81,7 +98,7 @@ export default function MyPage() {
     <main className="shell page-shell">
       <header className="topbar">
         <Link className="brand" href="/"><span className="mark">K</span><span>KUWAKABU <b>SB</b></span></Link>
-        <nav><Link href="/listings">商品一覧</Link><Link className="button gold" href="/listings/new">出品する</Link></nav>
+        <nav><Link href="/listings">商品一覧</Link>{isAdmin && <Link href="/admin/review">出品審査</Link>}<Link className="button gold" href="/listings/new">出品する</Link></nav>
       </header>
       <section className="page-heading">
         <p className="eyebrow">MY ACCOUNT</p>
