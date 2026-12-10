@@ -58,6 +58,7 @@ export default function Home() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("すべて");
   const [recentListings, setRecentListings] = useState<PreviewListing[]>([]);
@@ -100,6 +101,10 @@ export default function Home() {
     event.preventDefault();
     if (mode === "signup" && !nickname.trim()) {
       setMessage("ニックネームを入力してください。");
+      return;
+    }
+    if (mode === "signup" && !acceptedTerms) {
+      setMessage("利用規約を確認し、同意してください。");
       return;
     }
     setBusy(true);
@@ -206,7 +211,7 @@ export default function Home() {
         <article><small>02 / SELL</small><h2>出品する</h2><p>成虫・幼虫・卵・飼育用品。写真を添えて出品できます。</p></article>
         <article><small>03 / CONNECT</small><h2>つながる</h2><p>昆虫好き同士で情報を交換し、安心できる取引を目指します。</p></article>
       </section>
-      <footer><span>© KUWAKABU SB</span><span>クワガタ・カブトムシ専門マーケットプレイス</span></footer>
+      <footer><span>© KUWAKABU SB</span><span>クワガタ・カブトムシ専門マーケットプレイス</span><Link href="/terms">利用規約</Link></footer>
     </div>
     {showAuth && <div className="modal-backdrop" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setShowAuth(false); }}>
       <section className="auth-card modal-card" role="dialog" aria-modal="true" aria-labelledby="auth-title">
@@ -215,6 +220,7 @@ export default function Home() {
         <p className="muted">{mode === "signup" ? "アカウントを作成してマーケットに参加しましょう。" : "登録したメールアドレスでログインしてください。"}</p>
         <form onSubmit={handleAuth}>
           {mode === "signup" && <label>ニックネーム<input required value={nickname} onChange={(e) => setNickname(e.target.value)} placeholder="例：クワカブ太郎" maxLength={24} /></label>}
+          {mode === "signup" && <label className="terms-consent"><input type="checkbox" checked={acceptedTerms} onChange={(e) => setAcceptedTerms(e.target.checked)} /> <span><Link href="/terms" target="_blank">利用規約</Link>を確認し、運営手数料（売買成立時は売上の3％、現金差額ありの交換は差額の3％、送料は対象外）を含む内容に同意します。</span></label>}
           <label>メールアドレス<input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="メールアドレス" /></label>
           <label>パスワード<input required type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="6文字以上" /></label>
           <button className="button gold full" disabled={busy}>{busy ? "処理中..." : mode === "signup" ? "アカウントを作成" : "ログイン"}</button>
