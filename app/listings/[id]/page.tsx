@@ -115,7 +115,7 @@ export default function ListingDetailPage() {
             <h1>{item.title}</h1>
             {item.species && <p className="muted">{item.species}</p>}
             <p className="detail-price">¥{item.price.toLocaleString("ja-JP")}</p>
-            <div className="actions"><button className="button outline" onClick={toggleFavorite}>{favorite ? "♥ お気に入り済み" : "♡ お気に入りに追加"}</button>{userId && userId !== item.seller_id && <Link className="button outline" href={`/listings/${item.id}/edit`}>編集</Link>}</div>
+            <div className="actions"><button className="button outline" onClick={toggleFavorite}>{favorite ? "♥ お気に入り済み" : "♡ お気に入りに追加"}</button>{userId && userId === item.seller_id && <Link className="button outline" href={`/listings/${item.id}/edit`}>編集</Link>}</div>
             <h3>商品説明</h3>
             <p className="detail-description">{item.description}</p>
             <section className="inquiry-panel">
