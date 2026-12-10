@@ -148,6 +148,19 @@ export default function MyPage() {
     finally { setBusyId(""); }
   }
 
+  async function cancelExchange(item: ExchangeRequest) {
+    if (!window.confirm("この交換希望を取り消しますか？")) return;
+    setBusyId(item.id); setMessage("");
+    try {
+      const { error } = await createClient().rpc("cancel_exchange_request", { p_request_id: item.id });
+      if (error) throw error;
+      setSentExchanges(current => current.map(entry => entry.id === item.id ? { ...entry, status: "cancelled" } : entry));
+      setMessage("交換希望を取り消しました。");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "交換希望を取り消せませんでした。");
+    } finally { setBusyId(""); }
+  }
+
   async function signOut() {
     setBusy(true); setMessage("");
     try {
@@ -234,7 +247,7 @@ export default function MyPage() {
             <div className="inquiry-meta"><b>{item.listings?.title ?? "交換希望商品"}</b><span className="muted">{item.status === "pending" ? "出品者の選考待ち" : item.status === "negotiating" ? "交渉中" : item.status === "failed" ? "交渉失敗" : item.status === "not_selected" ? "今回は選ばれませんでした" : item.status === "cancelled" ? "申請取消" : item.status === "completed" ? "交換完了" : item.status}</span></div>
             <p>{item.offer_description}</p><p className="muted">差額提案：{item.cash_from_requester>0 ? `希望者から出品者へ ¥${item.cash_from_requester.toLocaleString("ja-JP")}` : item.cash_from_owner>0 ? `出品者から希望者へ ¥${item.cash_from_owner.toLocaleString("ja-JP")}` : "現金差額なし"}</p>
             {["negotiating","failed","completed"].includes(item.status) && <Link className="button outline" href={`/exchange/${item.id}`}>交換チャットを開く</Link>}
-            {item.status === "pending" && <p className="form-hint">出品者が候補を選ぶまでお待ちください。</p>}
+            {item.status === "pending" && <div className="actions"><p className="form-hint">出品者が候補を選ぶまでお待ちください。</p><button className="button outline" disabled={!!busyId} onClick={() => cancelExchange(item)}>{busyId === item.id ? "処理中..." : "申請を取り消す"}</button></div>}
           </article>)}</div>}
         </section>
       </>}
