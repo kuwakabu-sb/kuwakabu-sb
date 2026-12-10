@@ -49,7 +49,11 @@ on public.marketplace_orders
 for each row
 execute function private.require_shipping_terms_confirmation();
 
-create or replace function public.confirm_marketplace_order_shipping(p_order_id uuid)
+create or replace function public.confirm_marketplace_order_shipping(
+  p_order_id uuid,
+  p_expected_shipping_amount integer,
+  p_expected_shipping_payer text
+)
 returns void
 language plpgsql
 security definer
@@ -77,6 +81,12 @@ begin
     raise exception '出品者が送料条件を設定した後に確認できます。' using errcode = '23514';
   end if;
 
+  if v_order.shipping_amount is distinct from p_expected_shipping_amount
+     or v_order.shipping_payer is distinct from p_expected_shipping_payer then
+    raise exception '送料条件が変更されています。画面を再読み込みして確認してください。'
+      using errcode = '40001';
+  end if;
+
   if v_order.shipping_terms_confirmed_at is not null then
     raise exception '送料条件はすでに確認済みです。' using errcode = '23514';
   end if;
@@ -95,5 +105,5 @@ begin
 end;
 $function$;
 
-revoke all on function public.confirm_marketplace_order_shipping(uuid) from public, anon;
-grant execute on function public.confirm_marketplace_order_shipping(uuid) to authenticated;
+revoke all on function public.confirm_marketplace_order_shipping(uuid,integer,text) from public, anon;
+grant execute on function public.confirm_marketplace_order_shipping(uuid,integer,text) to authenticated;
