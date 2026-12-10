@@ -35,6 +35,9 @@ export default function ListingDetailPage() {
   const [exchangeMessage, setExchangeMessage] = useState("");
   const [exchangeBusy, setExchangeBusy] = useState(false);
   const [exchangeCount, setExchangeCount] = useState(0);
+  const [paymentMethod, setPaymentMethod] = useState<"paypay" | "cod">("paypay");
+  const [purchaseBusy, setPurchaseBusy] = useState(false);
+  const [purchaseMessage, setPurchaseMessage] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -108,6 +111,28 @@ export default function ListingDetailPage() {
     } catch (e) { setExchangeMessage(e instanceof Error ? e.message : "交換申請を送信できませんでした。"); }
     finally { setExchangeBusy(false); }
   }
+  async function createOrder() {
+    if (!item) return;
+    if (!userId) { setPurchaseMessage("購入申請にはログインが必要です。"); return; }
+    if (userId === item.seller_id) { setPurchaseMessage("自分の出品は購入できません。"); return; }
+    setPurchaseBusy(true);
+    setPurchaseMessage("");
+    try {
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ listingId: item.id, paymentMethod }),
+      });
+      const result = await response.json().catch(() => ({})) as { orderId?: string; error?: string };
+      if (!response.ok || !result.orderId) throw new Error(result.error || "購入申請を作成できませんでした。");
+      router.push("/orders/" + result.orderId);
+    } catch (e) {
+      setPurchaseMessage(e instanceof Error ? e.message : "購入申請を作成できませんでした。");
+    } finally {
+      setPurchaseBusy(false);
+    }
+  }
+
   async function sendInquiry(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!item) return;
@@ -191,12 +216,23 @@ export default function ListingDetailPage() {
             </section>}
             <h3>商品説明</h3>
             <p className="detail-description">{item.description}</p>
-            <section className="inquiry-panel">
-              <h2>お支払いについて</h2>
-              <p className="muted">クワカブSBの売買方針：PayPayまたは着払い。クレジットカード払いは取り扱いません。</p>
-              <p className="form-hint">売買成立時、出品者の売上から商品価格の3％をクワカブSBの販売手数料とする方針です。決済会社の費用を含む最終的な請求・精算方法は、決済機能の導入前に確定します。</p>
-              <p className="form-hint">現在、サイト内決済・購入確定機能はまだ準備中です。このページから代金を支払うことはできません。</p>
-            </section>
+            {item.listing_type !== "trade" && item.price !== null && userId !== item.seller_id && <section className="inquiry-panel">
+              <h2>購入申請</h2>
+              <p className="muted">支払い方法を選んで、出品者へ購入申請を送れます。クレジットカード払いはありません。</p>
+              <label>支払い方法
+                <select value={paymentMethod} onChange={e => setPaymentMethod(e.target.value as "paypay" | "cod")}>
+                  <option value="paypay">PayPay</option>
+                  <option value="cod">着払い（代金引換）</option>
+                </select>
+              </label>
+              <p className="form-hint">商品価格：¥{item.price.toLocaleString("ja-JP")} ／ 運営手数料予定額：¥{Math.round(item.price * 0.03).toLocaleString("ja-JP")}（商品価格の3％・送料別）</p>
+              <p className="form-hint">注文申請後、出品者の承認を待ちます。PayPayの実決済接続および配送会社の着払い連携はまだ未接続のため、この申請だけで支払いは発生しません。</p>
+              {!userId && <p className="form-hint">購入申請にはログインが必要です。</p>}
+              <button className="button gold full" type="button" onClick={createOrder} disabled={purchaseBusy || !userId}>
+                {purchaseBusy ? "申請中..." : "購入を申請する"}
+              </button>
+              {purchaseMessage && <p className="notice" role="status">{purchaseMessage}</p>}
+            </section>}
             {userId === item.seller_id ? <p className="notice">これはあなたの出品です。</p> :
               <section className="inquiry-panel">
                 <h2>出品者にお問い合わせ</h2>
