@@ -124,6 +124,10 @@ export default function MyPage() {
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError) throw authError;
     if (!user) { router.replace("/"); return; }
+    const { data: termsAcceptance, error: termsAcceptanceError } = await supabase.from("terms_acceptances")
+      .select("id").eq("user_id", user.id).eq("terms_version", "2026-12-11").maybeSingle();
+    if (termsAcceptanceError) setMessage("利用規約への同意状況を確認できませんでした。ページを再読み込みしてください。");
+    else setTermsAccepted(Boolean(termsAcceptance));
     const { data: feeData, error: feeError } = await supabase.from("platform_fee_ledger")
       .select("id,fee_kind,base_amount,fee_amount,created_at,order_id,exchange_request_id,payment_reported_at,payment_report_reference")
       .eq("payer_id", user.id).eq("status", "due")
