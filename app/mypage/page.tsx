@@ -50,7 +50,9 @@ export default function MyPage() {
   const [dueFees, setDueFees] = useState<MyFee[]>([]);
   const [receivedExchanges, setReceivedExchanges] = useState<ExchangeRequest[]>([]);
   const [sentExchanges, setSentExchanges] = useState<ExchangeRequest[]>([]);
-  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});\n  const [feePaymentReferences, setFeePaymentReferences] = useState<Record<string, string>>({});\n  const [feeReportBusy, setFeeReportBusy] = useState<string | null>(null);
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [feePaymentReferences, setFeePaymentReferences] = useState<Record<string, string>>({});
+  const [feeReportBusy, setFeeReportBusy] = useState<string | null>(null);
   const [message, setMessage] = useState("");
 
   async function reportFeePayment(feeId: string) {
