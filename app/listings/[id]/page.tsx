@@ -8,13 +8,14 @@ import { createClient } from "../../../client";
 
 type Listing = {
   id: string; seller_id: string; title: string; category: string; species: string | null;
-  price: number | null; description: string; photo_url: string; created_at: string;
+  price: number | null; description: string; photo_url: string; photo_urls?: string[] | null; created_at: string;
   listing_type: "sale" | "trade" | "both"; trade_want: string | null; allow_cash_difference: boolean;
 };
 
 export default function ListingDetailPage() {
   const params = useParams<{ id: string }>();
   const [item, setItem] = useState<Listing | null>(null);
+  const [activePhoto, setActivePhoto] = useState(0);
   const [userId, setUserId] = useState("");
   const [message, setMessage] = useState("");
   const [inquiry, setInquiry] = useState("");
@@ -41,7 +42,7 @@ export default function ListingDetailPage() {
         const supabase = createClient();
         const [{ data, error }, { data: { user } }] = await Promise.all([
           supabase.from("listings")
-            .select("id,seller_id,title,category,species,price,description,photo_url,created_at,listing_type,trade_want,allow_cash_difference")
+            .select("id,seller_id,title,category,species,price,description,photo_url,photo_urls,created_at,listing_type,trade_want,allow_cash_difference")
             .eq("id", params.id).eq("status", "approved").single(),
           supabase.auth.getUser(),
         ]);
@@ -140,7 +141,7 @@ export default function ListingDetailPage() {
       {loading ? <p className="muted">読み込み中...</p> : !item ?
         <div className="empty-market"><h2>商品が見つかりません</h2><p className="muted">{error}</p><Link className="button outline" href="/listings">商品一覧へ戻る</Link></div> :
         <article className="detail-layout">
-          <img src={item.photo_url} alt={item.title} />
+          <div className="detail-gallery"><img className="detail-main-photo" src={(item.photo_urls?.length ? item.photo_urls : [item.photo_url])[activePhoto] || item.photo_url} alt={item.title} />{(item.photo_urls?.length ?? 0) > 1 && <div className="detail-thumbnails">{item.photo_urls!.map((url,index)=><button type="button" key={url} className={activePhoto===index?"detail-thumbnail active":"detail-thumbnail"} onClick={()=>setActivePhoto(index)} aria-label={`写真 ${index+1} を表示`}><img src={url} alt=""/></button>)}</div>}</div>
           <div>
             <p className="eyebrow">{item.category}</p>
             <h1>{item.title}</h1>
