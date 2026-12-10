@@ -1,5 +1,7 @@
 -- KUWAKABU SB security and RLS performance hardening
 -- Safe to run after schema.sql and marketplace.sql.
+grant select on public.listings to anon, authenticated;
+grant insert, update, delete on public.listings to authenticated;
 revoke execute on function public.handle_new_user() from public, anon, authenticated;
 create index if not exists listing_inquiries_listing_idx on public.listing_inquiries(listing_id);
 
