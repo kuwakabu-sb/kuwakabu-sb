@@ -9,7 +9,7 @@ type MyListing = {
   id: string; title: string; category: string; price: number;
   status: "pending_review" | "approved" | "rejected" | "sold"; created_at: string;
 };
-type Inquiry = {
+type Favorite = { listing_id: string; listings: { title: string; price: number; photo_url: string } | null };\ntype Inquiry = {
   id: string; listing_id: string; buyer_id: string; message: string;
   created_at: string; read_at: string | null; seller_reply: string | null; replied_at: string | null;
   listings: { title: string } | null;
@@ -29,7 +29,7 @@ export default function MyPage() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [items, setItems] = useState<MyListing[]>([]);
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
-  const [sentInquiries, setSentInquiries] = useState<Inquiry[]>([]);
+  const [sentInquiries, setSentInquiries] = useState<Inquiry[]>([]);\n  const [favorites, setFavorites] = useState<Favorite[]>([]);
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
 
@@ -56,7 +56,7 @@ export default function MyPage() {
     setIsAdmin(user.app_metadata?.role === "admin");
     setItems((data ?? []) as MyListing[]);
     setInquiries((inquiryData ?? []) as unknown as Inquiry[]);
-    setSentInquiries((sentData ?? []) as unknown as Inquiry[]);
+    setSentInquiries((sentData ?? []) as unknown as Inquiry[]);\n    setFavorites((favoriteData ?? []) as unknown as Favorite[]);
   }
 
   useEffect(() => {
