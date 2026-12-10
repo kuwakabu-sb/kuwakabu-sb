@@ -91,6 +91,7 @@ Supabase Dashboard → Authentication → URL Configuration
 - Cloudflare Workers Free は100,000 requests/day・CPU 10ms/request等の枠があるが、Next.jsのOpenNext互換性・実装変更量を別途検証する必要がある。現段階ではNetlifyより移行リスクが高い候補として保留。
 - Render Free Web Serviceは公式文書が本番アプリには使用しないよう明記しているため、常時利用するマーケットプレイス本番候補から除外。
 - いずれも新規アカウント作成、デプロイ、DNS変更、既存Vercel停止は未実施。ユーザーの明示承認なしに移行しない。
+- Netlifyの年齢条件も確認が必要。公式Termsは米国外では居住国のより高い最低年齢が適用され得るとし、公式Privacy Policyは16歳未満と判明した利用者のアカウントを閉鎖すると記載。日本で16歳の本人が事業用途の契約を単独で行えるかは、この文言だけでは確定できないため、登録・移行前に契約条件を確認する。年齢や事業主体を偽って登録しない。
 
 ## 公式確認先
 
@@ -102,7 +103,7 @@ Supabase Dashboard → Authentication → URL Configuration
 - Supabase・漏洩パスワード保護：https://supabase.com/docs/guides/auth/password-security
 - PayPay・個人アカウントで商品代金を受け取れない案内：https://paypay.ne.jp/help-merchant/b0861/
 - PayPay加盟店規約：https://about.paypay.ne.jp/terms/merchant/rule/store/20260601/
-- Netlify Free料金：https://www.netlify.com/pricing/\n- Netlify Web Apps FAQ（Next.js SSR・商用利用）：https://www.netlify.com/solutions/web-applications/\n- Cloudflare Workers Free limits：https://developers.cloudflare.com/workers/platform/limits/\n- Render Free service limitations：https://render.com/docs/free\n- Vercel利用規約：https://vercel.com/legal/terms
+- Netlify Free料金：https://www.netlify.com/pricing/\n- Netlify Web Apps FAQ（Next.js SSR・商用利用）：https://www.netlify.com/solutions/web-applications/\n- Cloudflare Workers Free limits：https://developers.cloudflare.com/workers/platform/limits/\n- Render Free service limitations：https://render.com/docs/free\n- Netlify Terms：https://www.netlify.com/legal/terms-of-use/\n- Netlify Privacy Policy：https://www.netlify.com/privacy/\n- Vercel利用規約：https://vercel.com/legal/terms
 - Vercel Hobbyプラン：https://vercel.com/docs/plans/hobby
 - Vercel商用利用ガイド：https://vercel.com/docs/limits/fair-use-guidelines#commercial-usage
 
