@@ -8,7 +8,8 @@ import { createClient } from "../../../client";
 
 type Listing = {
   id: string; seller_id: string; title: string; category: string; species: string | null;
-  price: number; description: string; photo_url: string; created_at: string;
+  price: number | null; description: string; photo_url: string; created_at: string;
+  listing_type: "sale" | "trade" | "both"; trade_want: string | null; allow_cash_difference: boolean;
 };
 
 export default function ListingDetailPage() {
@@ -24,6 +25,10 @@ export default function ListingDetailPage() {
   const [reportReason, setReportReason] = useState("商品説明・写真の問題");
   const [reportDetails, setReportDetails] = useState("");
   const [reportMessage, setReportMessage] = useState("");
+  const [exchangeOffer, setExchangeOffer] = useState("");
+  const [exchangeCash, setExchangeCash] = useState("0");
+  const [exchangeMessage, setExchangeMessage] = useState("");
+  const [exchangeBusy, setExchangeBusy] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -32,7 +37,7 @@ export default function ListingDetailPage() {
         const supabase = createClient();
         const [{ data, error }, { data: { user } }] = await Promise.all([
           supabase.from("listings")
-            .select("id,seller_id,title,category,species,price,description,photo_url,created_at")
+            .select("id,seller_id,title,category,species,price,description,photo_url,created_at,listing_type,trade_want,allow_cash_difference")
             .eq("id", params.id).eq("status", "approved").single(),
           supabase.auth.getUser(),
         ]);
@@ -73,6 +78,23 @@ export default function ListingDetailPage() {
     if (!error) setReportDetails("");
   }
 
+  async function sendExchangeRequest(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setExchangeBusy(true); setExchangeMessage("");
+    try {
+      const supabase = createClient();
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError) throw authError;
+      if (!user) throw new Error("交換申請にはログインが必要です。");
+      if (!item || user.id === item.seller_id) throw new Error("自分の出品には交換申請できません。");
+      const cash = Number(exchangeCash || "0");
+      if (!Number.isInteger(cash) || cash < 0 || cash > 99999999) throw new Error("差額は0〜99,999,999円で入力してください。");
+      const { error } = await supabase.from("exchange_requests").insert({ listing_id: item.id, owner_id: item.seller_id, requester_id: user.id, offer_description: exchangeOffer.trim(), cash_from_requester: cash, status: "pending" });
+      if (error) { if (error.code === "23505") throw new Error("この出品には交換申請済みです。"); throw error; }
+      setExchangeOffer(""); setExchangeCash("0");
+      setExchangeMessage("交換申請を送信しました。出品者からの返答をお待ちください。");
+    } catch (e) { setExchangeMessage(e instanceof Error ? e.message : "交換申請を送信できませんでした。"); }
+    finally { setExchangeBusy(false); }
+  }
   async function sendInquiry(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!item) return;
@@ -114,13 +136,25 @@ export default function ListingDetailPage() {
             <p className="eyebrow">{item.category}</p>
             <h1>{item.title}</h1>
             {item.species && <p className="muted">{item.species}</p>}
-            <p className="detail-price">¥{item.price.toLocaleString("ja-JP")}</p>
+            {item.listing_type !== "trade" && item.price !== null && <p className="detail-price">¥{item.price.toLocaleString("ja-JP")}</p>}
+            {item.listing_type === "trade" && <p className="detail-price">交換希望</p>}
+            {item.listing_type === "both" && <p className="form-hint">販売・交換どちらも相談可能</p>}
             <div className="actions"><button className="button outline" onClick={toggleFavorite}>{favorite ? "♥ お気に入り済み" : "♡ お気に入りに追加"}</button>{userId && userId === item.seller_id && <Link className="button outline" href={`/listings/${item.id}/edit`}>編集</Link>}</div>
+            {item.listing_type !== "sale" && <section className="inquiry-panel">
+              <h2>交換希望条件</h2><p className="detail-description">{item.trade_want}</p>
+              {item.allow_cash_difference && <p className="form-hint">差額の現金調整も相談可能です。</p>}
+              {userId !== item.seller_id && <form className="listing-form inquiry-form" onSubmit={sendExchangeRequest}>
+                <h3>この商品に交換を申し込む</h3>
+                <label>交換に出す生体・用品の内容<textarea required minLength={5} maxLength={1500} rows={4} value={exchangeOffer} onChange={e=>setExchangeOffer(e.target.value)} placeholder="種類、サイズ、産地、羽化日、状態などを入力してください。"/></label>
+                {item.allow_cash_difference && <label>こちらから追加で支払う差額（円）<input type="number" min="0" max="99999999" step="1" value={exchangeCash} onChange={e=>setExchangeCash(e.target.value)}/></label>}
+                <button className="button gold full" disabled={exchangeBusy}>{exchangeBusy ? "申請中..." : "交換を申し込む"}</button>
+              </form>}{exchangeMessage && <p className="notice" role="status">{exchangeMessage}</p>}
+            </section>}
             <h3>商品説明</h3>
             <p className="detail-description">{item.description}</p>
             <section className="inquiry-panel">
               <h2>お支払いについて</h2>
-              <p className="muted">クワカブSBの決済方針：PayPayまたは着払い。クレジットカード払いは取り扱いません。</p>
+              <p className="muted">クワカブSBの売買方針：PayPayまたは着払い。クレジットカード払いは取り扱いません。</p>
               <p className="form-hint">売買成立時、出品者の売上から商品価格の3％をクワカブSBの販売手数料とする方針です。決済会社の費用を含む最終的な請求・精算方法は、決済機能の導入前に確定します。</p>
               <p className="form-hint">現在、サイト内決済・購入確定機能はまだ準備中です。このページから代金を支払うことはできません。</p>
             </section>
