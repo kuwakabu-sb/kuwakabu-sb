@@ -1,6 +1,6 @@
 # クワカブSB 公開前チェックリスト
 
-最終確認日：2026-12-11（JST・認証テスト追記）
+最終確認日：2026-12-11（JST・本番デプロイ/CI再照合）
 
 > 3％手数料の徴収可否を最優先で再点検。現状は取引完了時の債務計算・記録・未払い制限・手動精算UIまで実装済みだが、実際の送金・分配・自動回収は未接続。
 
@@ -10,7 +10,7 @@
 
 - GitHub `main` の直近確認コミットは `6422c09eb43df8a370e9203613a2e61f585fc520`（PayPay DBガードの説明更新）。DB migration `20261210233250_block_unintegrated_paypay_order_rpc.sql` は本番Supabaseへ適用し、Git管理済み。GitHub Actions CI run #344（DBガードmigration）・#345（説明更新）はどちらも成功。両runでnpm audit・TypeScript lint・Next.js buildが成功。
 - Supabase本番DBへ手数料支払い報告RPC、規約同意監査テーブル/認証トリガー、既存会員向け同意RPC、手数料支払者の規約同意チェックを適用済み。新規登録トリガーは `AFTER INSERT` で規約バージョンがない登録を拒否する。既存会員はマイページから現行規約を確認して同意でき、売買の出品者・差額交換の支払者が同意していない場合は手数料対象取引の完了をDBで拒否する。
-- 過去のVercel Productionビルドには `app/admin/fees/page.tsx` と `app/mypage/page.tsx` のTSX構文エラーによる失敗があったが、後続修正で解消。現在のアプリ本番デプロイは `dpl_3DEUhv7HVNsLyyD56uc8eiH8wJFB`、状態 `READY`、コミット `b7356253abb66bbb05e6ba2439f2f4fbe98245b5`。後続のGitHubコミットはDB migration・ドキュメントのみで、アプリ実行コードは変更していない。
+- 過去のVercel Productionビルドには `app/admin/fees/page.tsx` と `app/mypage/page.tsx` のTSX構文エラーによる失敗があったが、後続修正で解消。2026-12-11時点で確認できる最新のVercel Productionデプロイは `dpl_6Ceq3MHT7z9LLwJaV9wssdUmL6he`、状態 `READY`、コミット `7c4818f73b0341b882a4cdf3f61a3adb48f20afb`（プライバシーポリシードラフト追加）。GitHub `main` の最新コミットはREADME修正を含む後続コミットであり、Netlify設定・README・公開前チェックリスト等の文書/設定はProductionに反映済みとは扱わない。
 - Vercel Production alias `https://kuwakabu-sb.vercel.app` が割り当て済み。
 - 本番HTTPスモークテスト：トップ、商品一覧、出品作成、交換広場、マイページ、管理画面、認証コールバック、パスワード再設定の各GETでHTTP 200を確認。これは画面の配信確認であり、ログイン後の操作やフォーム送信のE2E成功を意味しない。
 - ログイン・新規登録はトップページ上のモーダル。独立した `/login` や `/signup` ページは存在せず、これらのURLが404になるのは現状のルーティングどおり。
@@ -27,7 +27,7 @@
 - 利用規約 `/terms` に売買3%、差額交換3%、差額なし交換0円、送料除外、手動精算、未払い制限を明記。新規登録時の同意バージョンをDBに記録するトリガーを追加し、最新バージョンを送らない新規登録は拒否する。既存会員向けの同意RPCとマイページUIも実装済み。ただし現在の本番DBでは既存会員の同意記録が0件のため、当該会員がマイページで規約を確認して同意する操作は未完了。
 - 実際の3%回収は未完成：PayPay決済/API・Webhook・売上分配・エスクロー・銀行振込連携・支払先登録は未実装。PayPay個人送金で代替してはならない。着払いも配送会社API未接続。手数料台帳は債務記録であり、送金の実行や回収を保証しない。個人間送金の宛先を推測して設定してはならない。
 - 2026-12-11 PayPay準備：購入画面・注文APIに加え、Supabaseの `create_marketplace_order` RPCでも着払い以外を拒否するDBガードを追加。認証ロールからPayPayを直接RPC指定するテストが拒否されることを確認。migration `20261210233250_block_unintegrated_paypay_order_rpc.sql` を本番適用・Git管理し、`docs/PAYPAY_INTEGRATION.md` に記録。実決済コード・APIキー・加盟店契約は未導入。
-- GitHub Actions CI run #332・#333・#337・#344・#345・#346・#347・#348が成功。#346〜#348ではnpm audit、TypeScript lint、Next.js production buildが成功。#348で追加したブラウザセキュリティヘッダー設定はCI合格済みだが、本番デプロイは未反映。2026-12-11のVercel APIデプロイ試行は `402 payment_required`（Hobbyの日次APIデプロイ上限100件超過、24時間後に再試行可能）で拒否された。プラン変更・追加費用は発生させていない。
+- GitHub Actions CI run #332・#333・#337・#344・#345・#346・#347・#348に加え、mainコミット `07bbd9998ea31ed91760f3dc47d74b6a6f00262c` のrun #369が成功。#369ではmigrationファイル名チェック、npm audit（moderate以上の脆弱性があれば失敗）、TypeScript lint、Next.js production buildが成功。READMEの最新修正後はCI再実行待ち。#348で追加したブラウザセキュリティヘッダー設定はCI合格済みだが、本番デプロイは未反映。2026-12-11のVercel APIデプロイ試行は `402 payment_required`（Hobbyの日次APIデプロイ上限100件超過、24時間後に再試行可能）で拒否された。プラン変更・追加費用は発生させていない。
 
 ## 公開前に必ず人が実施すること
 
