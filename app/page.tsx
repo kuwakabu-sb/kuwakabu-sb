@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import Link from "next/link";\nimport { FormEvent, useState } from "react";
 import { createClient } from "../client";
 
 type Mode = "login" | "signup";
@@ -55,9 +55,9 @@ export default function Home() {
       </section>
       <section id="market" className="market-section">
         <div className="section-heading"><div><p className="eyebrow">MARKETPLACE</p><h2>商品を探す</h2></div><span className="muted">KUWAKABU SB</span></div>
-        <div className="searchbar"><span aria-hidden="true">⌕</span><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="種類・産地・商品名で検索" aria-label="商品を検索" /><button className="button gold" onClick={() => setMessage("商品検索は出品機能の公開とあわせて有効になります。")}>検索</button></div>
+        <div className="searchbar"><span aria-hidden="true">⌕</span><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="種類・産地・商品名で検索" aria-label="商品を検索" /><Link className="button gold" href={"/listings?q="+encodeURIComponent(search)}>検索</Link></div>
         <div className="category-list">{categories.map((item) => <button key={item} className={category === item ? "category active" : "category"} onClick={() => setCategory(item)}>{item}</button>)}</div>
-        <div className="empty-market"><div className="empty-icon">✧</div><h3>マーケット準備中</h3><p>出品された昆虫や飼育用品が、ここに表示されます。</p><button className="button outline" onClick={() => { setMode("signup"); setShowAuth(true); }}>会員登録して参加する</button></div>
+        <div className="empty-market"><div className="empty-icon">✧</div><h3>昆虫マーケット</h3><p>掲載中の商品を探したり、あなたの商品を出品できます。</p><div className="actions centered"><Link className="button gold" href="/listings">商品一覧を見る</Link><Link className="button outline" href="/listings/new">出品する</Link></div></div>
       </section>
       <section id="about" className="features">
         <article><small>01 / FIND</small><h2>見つける</h2><p>国産・外国産のクワガタやカブトムシを専門に探せる場所。</p></article>
