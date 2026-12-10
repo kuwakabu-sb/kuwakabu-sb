@@ -8,23 +8,23 @@
 
 ## 現在の確認済み状態
 
-- GitHub `main` の直近確認コミット：`283d67fab03269bd971a5e978daa05957049d202`（PayPay連携準備の記録）。アプリコードの直近変更 `be74d524d1eb8b5709f73041745210f6265886f3` はGitHub Actions CI run #337で成功（npm audit 0件、TypeScript lint・Next.js build成功）。
+- GitHub `main` の直近確認コミットは `6422c09eb43df8a370e9203613a2e61f585fc520`（PayPay DBガードの説明更新）。DB migration `20261210233250_block_unintegrated_paypay_order_rpc.sql` は本番Supabaseへ適用し、Git管理済み。GitHub Actions CI run #344（DBガードmigration）・#345（説明更新）はどちらも成功。両runでnpm audit・TypeScript lint・Next.js buildが成功。
 - Supabase本番DBへ手数料支払い報告RPC、規約同意監査テーブル/認証トリガー、既存会員向け同意RPC、手数料支払者の規約同意チェックを適用済み。新規登録トリガーは `AFTER INSERT` で規約バージョンがない登録を拒否する。既存会員はマイページから現行規約を確認して同意でき、売買の出品者・差額交換の支払者が同意していない場合は手数料対象取引の完了をDBで拒否する。
-- 直近のVercel Productionデプロイは、追加変更を含む複数ビルドで `app/admin/fees/page.tsx` と `app/mypage/page.tsx` のTSX構文エラーにより失敗した履歴がある。該当構文は後続コミットで修正され、GitHub Actions CI run #337ではlint/build成功を確認。ただし修正後コミットのVercel本番反映は未確認。
-- Vercel Production デプロイ：`dpl_Hn5UTZiCvvPWRmpUiK5TnYNjY1Es`、状態 `READY`、Next.js。Production alias `https://kuwakabu-sb.vercel.app` が割り当て済み。
+- 過去のVercel Productionビルドには `app/admin/fees/page.tsx` と `app/mypage/page.tsx` のTSX構文エラーによる失敗があったが、後続修正で解消。現在のアプリ本番デプロイは `dpl_3DEUhv7HVNsLyyD56uc8eiH8wJFB`、状態 `READY`、コミット `b7356253abb66bbb05e6ba2439f2f4fbe98245b5`。後続のGitHubコミットはDB migration・ドキュメントのみで、アプリ実行コードは変更していない。
+- Vercel Production alias `https://kuwakabu-sb.vercel.app` が割り当て済み。
 - 本番HTTPスモークテスト：トップ、商品一覧、出品作成、交換広場、マイページ、管理画面、認証コールバック、パスワード再設定の各GETでHTTP 200を確認。これは画面の配信確認であり、ログイン後の操作やフォーム送信のE2E成功を意味しない。
 - ログイン・新規登録はトップページ上のモーダル。独立した `/login` や `/signup` ページは存在せず、これらのURLが404になるのは現状のルーティングどおり。
-- Supabaseプロジェクトは `ACTIVE_HEALTHY`。公開スキーマ13テーブルすべてでRLSが有効。
-- 公開スキーマのSECURITY DEFINER関数15件はsearch_path固定。anon実行可能関数は0件。authenticated実行可能12件は、当事者または管理者チェックを伴う操作・読み取りRPCとして実装。Security Advisorの12件の警告はこの実行権限に関する一般的な検出で、関数を個別に確認済み。権限を一括剥奪すると注文・交換機能が壊れるため変更していない。
+- Supabaseプロジェクトは `ACTIVE_HEALTHY`。公開スキーマ14テーブルすべてでRLSが有効（14/14）。
+- 公開スキーマのSECURITY DEFINER関数17件はすべて空の固定search_pathを使用。anon実行可能関数は0件。authenticated実行可能14件は、当事者・管理者の権限チェックを伴う操作、または公開中商品の交換希望数集計などの読み取りRPC。Security Advisorの14件の警告はSECURITY DEFINER関数がauthenticatedから呼び出せることを検出したもので、個別に権限と認証チェックを確認済み。必要なRPC権限を一括剥奪すると注文・交換機能が壊れるため変更していない。
 - Security Advisorの未解決警告：漏洩パスワード保護が無効（1件）。未使用インデックスの情報レベル指摘もあるが、利用実績が少ない段階で削除しない。
 - 直近30分の現行Productionデプロイのerror/fatalログ検索ではログなし。過去7日間の集計には旧デプロイで動的ルート名衝突が7回記録されている（最後の発生は現行デプロイより前）。現行デプロイのビルドは成功しているが、実ユーザー操作によるE2E検証は未完了。
 - 注文・交換の手数料計算は3%（300 bps）、送料除外。売買完了時は出品者、現金差額交換完了時は差額支払者をpayerとして未収額を台帳へ記録。ユニーク制約で同一注文・交換の二重計上を防止し、金額整合性CHECKとRLSで台帳の直接書換えを禁止。管理者RPCで実入金確認後に手動精算する構成。
 - 本番DBの点検結果：完了売買0件・完了差額交換0件・手数料台帳0件（現時点で実取引データなし）。台帳内の計算不一致0件、3%以外の率0件。これは未取引のため実取引E2Eの成功証明ではない。
 - マイページに未収金額・計算根拠・記録ID・支払先確認の注意・未払い時の出品/交換制限を表示。利用者は実際に送金した後、取引番号等を使って支払い報告を提出でき、管理画面で報告内容を照合してから手動精算できる。報告だけでは支払済みにならない。
-- 利用規約 `/terms` に売買3%、差額交換3%、差額なし交換0円、送料除外、手動精算、未払い制限を明記。新規登録時の同意バージョンをDBに記録するトリガーを追加し、最新バージョンを送らない新規登録は拒否する。既存会員の再同意記録・同意履歴の画面表示は未完了。
+- 利用規約 `/terms` に売買3%、差額交換3%、差額なし交換0円、送料除外、手動精算、未払い制限を明記。新規登録時の同意バージョンをDBに記録するトリガーを追加し、最新バージョンを送らない新規登録は拒否する。既存会員向けの同意RPCとマイページUIも実装済み。ただし現在の本番DBでは既存会員の同意記録が0件のため、当該会員がマイページで規約を確認して同意する操作は未完了。
 - 実際の3%回収は未完成：PayPay決済/API・Webhook・売上分配・エスクロー・銀行振込連携・支払先登録は未実装。PayPay個人送金で代替してはならない。着払いも配送会社API未接続。手数料台帳は債務記録であり、送金の実行や回収を保証しない。個人間送金の宛先を推測して設定してはならない。
-- 2026-12-11 PayPay準備：購入画面でPayPayを選択不可にし、注文APIもPayPay指定を拒否する安全ガードを追加。接続要件・Sandbox手順・Webhook/決済照合フロー・未解決のマーケットプレイス分配条件を `docs/PAYPAY_INTEGRATION.md` に記録。実決済コード・APIキー・加盟店契約は未導入。
-- GitHub Actions CI run #332（支払い報告条件式修正）・#333（後続修正）・#337（PayPay注文ガード）で成功を確認。#337ではnpm audit 0件、TypeScript lint、Next.js production buildが成功。Vercel側はHobbyのデプロイ制限に達した履歴があり、最新コードの本番反映は未確認。費用が発生するプラン変更・追加サービスは行っていない。
+- 2026-12-11 PayPay準備：購入画面・注文APIに加え、Supabaseの `create_marketplace_order` RPCでも着払い以外を拒否するDBガードを追加。認証ロールからPayPayを直接RPC指定するテストが拒否されることを確認。migration `20261210233250_block_unintegrated_paypay_order_rpc.sql` を本番適用・Git管理し、`docs/PAYPAY_INTEGRATION.md` に記録。実決済コード・APIキー・加盟店契約は未導入。
+- GitHub Actions CI run #332・#333・#337に加え、#344（PayPay DBガード）・#345（説明更新）が成功。#344/#345ともnpm audit、TypeScript lint、Next.js production buildが成功。Vercel側のHobby制限履歴は残るが、現在のアプリ本番デプロイは `READY`。費用が発生するプラン変更・追加サービスは行っていない。
 
 ## 公開前に必ず人が実施すること
 
