@@ -71,7 +71,7 @@ export default function Home() {
           router.refresh();
           return;
         }
-        setMessage("確認メールを送信しました。メール内のリンクを開くと登録が完了します。");
+        setMessage("登録リクエストを受け付けました。確認メールが届かない場合は、下の「確認メールを再送する」をお試しください。");
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
@@ -102,7 +102,7 @@ export default function Home() {
         },
       });
       if (error) throw error;
-      setMessage("確認メールを再送しました。受信箱をご確認ください。");
+      setMessage("確認メールの再送リクエストを受け付けました。メールの到着には時間がかかる場合があります。");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "確認メールを再送できませんでした。少し時間をおいてお試しください。");
     } finally {
