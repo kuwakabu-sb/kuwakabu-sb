@@ -76,6 +76,10 @@ export default function Home() {
 
   async function handleAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (mode === "signup" && !nickname.trim()) {
+      setMessage("ニックネームを入力してください。");
+      return;
+    }
     setBusy(true);
     setMessage("");
     try {
@@ -196,7 +200,7 @@ export default function Home() {
         <button type="button" className="button outline full" disabled={busy || !email.trim()} onClick={resendConfirmation}>確認メールを再送する</button>
         {mode === "login" && <button type="button" className="text-button" disabled={busy} onClick={sendPasswordReset}>パスワードを忘れた場合</button>}
         {message && <p className="notice" role="status">{message}</p>}
-        <p className="switch">{mode === "signup" ? "すでにアカウントをお持ちですか？" : "アカウントをお持ちでないですか？"} <button className="text-button" onClick={() => { setMode(mode === "signup" ? "login" : "signup"); setMessage(""); }}>{mode === "signup" ? "ログイン" : "新規登録"}</button></p>
+        <p className="switch">{mode === "signup" ? "すでにアカウントをお持ちですか？" : "アカウントをお持ちでないですか？"} <button className="text-button" disabled={busy} onClick={() => { setMode(mode === "signup" ? "login" : "signup"); setMessage(""); }}>{mode === "signup" ? "ログイン" : "新規登録"}</button></p>
       </section>
     </div>}
     </main>
