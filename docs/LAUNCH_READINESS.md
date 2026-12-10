@@ -15,6 +15,8 @@
 - 本番HTTPスモークテスト：トップ、商品一覧、出品作成、交換広場、マイページ、管理画面、認証コールバック、パスワード再設定の各GETでHTTP 200を確認。これは画面の配信確認であり、ログイン後の操作やフォーム送信のE2E成功を意味しない。
 - ログイン・新規登録はトップページ上のモーダル。独立した `/login` や `/signup` ページは存在せず、これらのURLが404になるのは現状のルーティングどおり。
 - Supabaseプロジェクトは `ACTIVE_HEALTHY`。公開スキーマ14テーブルすべてでRLSが有効（14/14）。
+- Supabase Security Advisorの重大（critical）警告は0件。Security Definer関数17件を点検し、`anon` にEXECUTE権限がある関数は0件、`search_path`固定がない関数も0件。14件の認証済みRPCは内部で利用者・管理者権限を検証する設計のため、Security Advisorの「authenticatedから実行可能」警告は残る。これは一律に公開実行権を付けた状態ではなく、関数ごとの認可確認が必要な警告として追跡する。
+- Supabaseの漏洩パスワード保護はFreeプランでは有効化できず、Pro以上の機能。プラン変更は無断で行わない。Freeのままではこの警告が残るため、最低パスワード長・文字要件をAuth設定で強化する操作が別途必要。
 - Supabase本番のmigration履歴とGitHub `main` の `supabase/migrations` を突合し、76件すべてがバージョン・名前とも一致（DBのみ/Repoのみの差分0件）。以前のタイムスタンプずれと重複候補ファイルを修正し、Auth規約同意トリガーの初回作成（BEFORE）と後続修正（AFTER）を別migrationとして正しく復元。
 - 公開スキーマのSECURITY DEFINER関数17件はすべて空の固定search_pathを使用。anon実行可能関数は0件。authenticated実行可能14件は、当事者・管理者の権限チェックを伴う操作、または公開中商品の交換希望数集計などの読み取りRPC。Security Advisorの14件の警告はSECURITY DEFINER関数がauthenticatedから呼び出せることを検出したもので、個別に権限と認証チェックを確認済み。必要なRPC権限を一括剥奪すると注文・交換機能が壊れるため変更していない。
 - Security Advisorの未解決警告：漏洩パスワード保護が無効（1件）。未使用インデックスの情報レベル指摘もあるが、利用実績が少ない段階で削除しない。
