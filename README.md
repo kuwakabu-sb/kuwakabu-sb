@@ -92,9 +92,23 @@ Authentication > Providers で Email を有効にします。Authentication > UR
 
 管理者ユーザーの `app_metadata` に、信頼できる管理者が `{"role":"admin"}` を設定します。ユーザー自身が変更できる `user_metadata` は使用しないでください。管理者はログイン後 `/admin/review` で出品審査、`/admin/orders` で注文・着払い集金待ち、`/admin/fees` で手数料台帳を確認できます。いずれも `app_metadata` の `role: admin` とSupabase RLSで制限されます。
 
-## Vercel公開設定
+## ホスティング設定
 
-Vercelの Project Settings > Environment Variables に Supabase URL と publishable/anon key を設定し、Production / Preview の対象環境を選択して保存後、再デプロイします。GitHubの `main` ブランチへのpushで自動デプロイする設定の場合も、VercelのDeploymentsでビルド結果を確認してください。
+### 現在のVercel
+
+既存のProduction環境 `https://kuwakabu-sb.vercel.app` は残しています。Vercel Hobbyは非商用利用向けのため、3%手数料を徴収するマーケットプレイスを無料のまま商用運営する用途には使わないでください。
+
+### Netlify Freeへの移行準備
+
+`netlify.toml` を追加済みです。NetlifyはNext.js App Router / SSRをサポートし、公式案内ではFreeプランの商用利用も可能です（300 credits/月の上限あり）。まだNetlifyアカウント接続・デプロイ・本番切替は行っていません。
+
+1. NetlifyでGitHubアカウントを接続し、`kuwakabu-sb/kuwakabu-sb` リポジトリをImportします。
+2. Build commandは `npm run build`、Node.jsは24。`netlify.toml` に設定済みです。
+3. Environment variablesに `NEXT_PUBLIC_SUPABASE_URL` と `NEXT_PUBLIC_SUPABASE_ANON_KEY` をProduction/Deploy Preview用に登録します。秘密鍵や `service_role` は設定しません。
+4. Deploy Previewで新規登録、メール確認、ログイン、出品画像、チャット、交換、注文画面をテストします。
+5. テスト合格後に独自ドメイン/DNSを切り替えます。切替まではVercelを残し、ロールバック可能にします。
+
+無料枠の上限超過時はサービスが停止する可能性があるため、Netlifyの利用量を監視してください。参照：[Netlify Free pricing](https://www.netlify.com/pricing/)、[Netlify Next.js support](https://docs.netlify.com/build/frameworks/framework-setup-guides/nextjs/overview/)。
 
 ## ホスティング・認証プランの公開条件
 
