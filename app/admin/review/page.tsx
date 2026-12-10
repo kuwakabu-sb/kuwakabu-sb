@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../../client";
 
+type AdminAlert = { id: string; listing_id: string | null; alert_type: string; message: string; status: "open" | "resolved"; created_at: string };
+type ListingReport = { id: string; listing_id: string; reason: string; details: string; status: "open" | "reviewing" | "resolved" | "dismissed"; created_at: string };
 type ReviewItem = {
   id: string; title: string; category: string; species: string | null;
   price: number; description: string; photo_url: string; created_at: string;
@@ -16,6 +18,8 @@ export default function AdminReviewPage() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState("");
   const [message, setMessage] = useState("");
+  const [alerts, setAlerts] = useState<AdminAlert[]>([]);
+  const [reports, setReports] = useState<ListingReport[]>([]);
 
   async function load() {
     setLoading(true);
@@ -33,12 +37,31 @@ export default function AdminReviewPage() {
         .eq("status", "pending_review").order("created_at", { ascending: true });
       if (error) throw error;
       setItems((data ?? []) as ReviewItem[]);
+      const [{ data: alertData, error: alertError }, { data: reportData, error: reportError }] = await Promise.all([
+        supabase.from("admin_alerts").select("id,listing_id,alert_type,message,status,created_at").order("created_at", { ascending: false }).limit(100),
+        supabase.from("listing_reports").select("id,listing_id,reason,details,status,created_at").order("created_at", { ascending: false }).limit(100),
+      ]);
+      if (alertError || reportError) setMessage("価格アラート・通報を表示するには supabase/features.sql を実行してください。");
+      setAlerts((alertData ?? []) as AdminAlert[]);
+      setReports((reportData ?? []) as ListingReport[]);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "審査データを読み込めませんでした。");
     } finally { setLoading(false); }
   }
 
   useEffect(() => { load(); }, []);
+
+  async function updateAlert(id: string) {
+    const { error } = await createClient().from("admin_alerts").update({ status: "resolved" }).eq("id", id);
+    if (error) setMessage(error.message);
+    else setAlerts(current => current.map(a => a.id === id ? { ...a, status: "resolved" } : a));
+  }
+
+  async function updateReport(id: string, status: ListingReport["status"]) {
+    const { error } = await createClient().from("listing_reports").update({ status }).eq("id", id);
+    if (error) setMessage(error.message);
+    else setReports(current => current.map(r => r.id === id ? { ...r, status } : r));
+  }
 
   async function decide(item: ReviewItem, status: "approved" | "rejected") {
     const label = status === "approved" ? "掲載を承認" : "非承認";
@@ -60,6 +83,18 @@ export default function AdminReviewPage() {
     <header className="topbar"><Link className="brand" href="/"><span className="mark">K</span><span>KUWAKABU <b>SB</b></span></Link><nav><Link href="/mypage">マイページ</Link><Link href="/listings">商品一覧</Link></nav></header>
     <section className="page-heading"><p className="eyebrow">ADMINISTRATION</p><h1>出品審査</h1><p className="muted">写真・商品説明・価格・法令上の問題を確認してから掲載してください。</p></section>
     {message && <p className="notice" role="status">{message}</p>}
+    {!loading && <>
+      <section className="inbox-section">
+        <div className="section-heading"><div><p className="eyebrow">PRICE ALERTS</p><h2>価格異常アラート</h2></div><span className="muted">{alerts.filter(a => a.status === "open").length} 件未対応</span></div>
+        {alerts.length === 0 ? <p className="muted">価格アラートはありません。50万円以上、または同カテゴリの掲載価格中央値から大きく外れた商品が通知されます。</p> :
+          <div className="inquiry-list">{alerts.map(a => <article className="inquiry-card" key={a.id}><div className="inquiry-meta"><b>価格確認</b><span className="muted">{new Date(a.created_at).toLocaleString("ja-JP")}</span></div><p>{a.message}</p>{a.listing_id && <Link href={`/listings/${a.listing_id}`}>対象商品を確認</Link>}{a.status === "open" && <button className="button outline" onClick={() => updateAlert(a.id)}>確認済みにする</button>}</article>)}</div>}
+      </section>
+      <section className="inbox-section">
+        <div className="section-heading"><div><p className="eyebrow">USER REPORTS</p><h2>商品通報</h2></div><span className="muted">{reports.filter(r => r.status === "open").length} 件未対応</span></div>
+        {reports.length === 0 ? <p className="muted">通報はありません。</p> :
+          <div className="inquiry-list">{reports.map(r => <article className="inquiry-card" key={r.id}><div className="inquiry-meta"><b>{r.reason}</b><span className="muted">{new Date(r.created_at).toLocaleString("ja-JP")}</span></div><p>{r.details}</p><Link href={`/listings/${r.listing_id}`}>対象商品を確認</Link><p className="muted">状態：{r.status}</p><div className="actions"><button className="button outline" onClick={() => updateReport(r.id,"reviewing")}>確認中</button><button className="button gold" onClick={() => updateReport(r.id,"resolved")}>対応完了</button><button className="button outline" onClick={() => updateReport(r.id,"dismissed")}>対象外</button></div></article>)}</div>}
+      </section>
+    </>}
     {loading ? <p className="muted">読み込み中...</p> : items.length === 0 ? <div className="empty-market"><h2>審査待ちの商品はありません</h2><p>新しい出品申請が届くとここに表示されます。</p></div> :
       <div className="review-list">{items.map(item => <article className="review-card" key={item.id}>
         <img src={item.photo_url} alt={item.title}/>
