@@ -1,0 +1,34 @@
+-- KUWAKABU SB listings schema
+create extension if not exists pgcrypto;
+
+create table if not exists public.listings (
+  id uuid primary key default gen_random_uuid(),
+  seller_id uuid not null references auth.users(id) on delete cascade,
+  title text not null check (char_length(title) between 1 and 100),
+  category text not null check (category in ('クワガタ','カブトムシ','幼虫','用品')),
+  species text,
+  price integer not null check (price > 0 and price <= 99999999),
+  description text not null check (char_length(description) between 10 and 3000),
+  photo_url text not null,
+  status text not null default 'pending_review' check (status in ('pending_review','approved','rejected','sold')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists listings_public_created_idx on public.listings(status, created_at desc);
+create index if not exists listings_seller_idx on public.listings(seller_id, created_at desc);
+alter table public.listings enable row level security;
+drop policy if exists "Anyone can view approved listings" on public.listings;
+create policy "Anyone can view approved listings" on public.listings for select using (status = 'approved' or auth.uid() = seller_id);
+drop policy if exists "Authenticated users can submit listings" on public.listings;
+create policy "Authenticated users can submit listings" on public.listings for insert to authenticated with check (auth.uid() = seller_id and status = 'pending_review');
+drop policy if exists "Sellers can edit pending listings" on public.listings;
+create policy "Sellers can edit pending listings" on public.listings for update to authenticated using (auth.uid() = seller_id and status = 'pending_review') with check (auth.uid() = seller_id and status = 'pending_review');
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('listing-photos','listing-photos',true,5242880,array['image/jpeg','image/png','image/webp'])
+on conflict (id) do update set public = true, file_size_limit = 5242880, allowed_mime_types = array['image/jpeg','image/png','image/webp'];
+drop policy if exists "Public can view listing photos" on storage.objects;
+create policy "Public can view listing photos" on storage.objects for select using (bucket_id = 'listing-photos');
+drop policy if exists "Users upload own listing photos" on storage.objects;
+create policy "Users upload own listing photos" on storage.objects for insert to authenticated with check (bucket_id = 'listing-photos' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "Users update own listing photos" on storage.objects;
+create policy "Users update own listing photos" on storage.objects for update to authenticated using (bucket_id = 'listing-photos' and (storage.foldername(name))[1] = auth.uid()::text) with check (bucket_id = 'listing-photos' and (storage.foldername(name))[1] = auth.uid()::text);

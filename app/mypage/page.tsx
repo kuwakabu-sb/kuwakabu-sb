@@ -11,6 +11,11 @@ type MyListing = {
   photo_url: string; photo_urls: string[] | null; review_note: string | null;
 };
 type Favorite = { listing_id: string; listings: { title: string; price: number | null; photo_url: string } | null };
+type MyOrder = {
+  id: string; listing_title_snapshot: string; item_price: number; shipping_amount: number;
+  shipping_payer: "buyer" | "seller" | "to_be_agreed"; payment_method: "paypay" | "cod";
+  payment_status: string; order_status: string; buyer_id: string; seller_id: string; created_at: string;
+};
 type ExchangeRequest = {
   id: string; listing_id: string; offered_listing_id: string | null; requester_id: string; owner_id: string;
   offer_description: string; cash_from_requester: number; cash_from_owner: number; status: string;
@@ -36,6 +41,7 @@ export default function MyPage() {
   const [nickname, setNickname] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
   const [items, setItems] = useState<MyListing[]>([]);
+  const [orders, setOrders] = useState<MyOrder[]>([]);
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
   const [sentInquiries, setSentInquiries] = useState<Inquiry[]>([]);
   const [unreadMessageCounts, setUnreadMessageCounts] = useState<Record<string, number>>({});
@@ -72,12 +78,16 @@ export default function MyPage() {
     if (authError) throw authError;
     if (!user) { router.replace("/"); return; }
     const inquirySelect = "id,listing_id,buyer_id,message,created_at,read_at,seller_reply,replied_at,listings(title)";
-    const [{ data, error }, { data: inquiryData, error: inquiryError }, { data: sentData, error: sentError }] = await Promise.all([
+    const [{ data, error }, { data: inquiryData, error: inquiryError }, { data: sentData, error: sentError }, { data: receivedOrderData, error: receivedOrderError }, { data: sentOrderData, error: sentOrderError }] = await Promise.all([
       supabase.from("listings").select("id,title,category,price,listing_type,status,created_at,photo_url,photo_urls,review_note")
         .eq("seller_id", user.id).order("created_at", { ascending: false }),
       supabase.from("listing_inquiries").select(inquirySelect)
         .eq("seller_id", user.id).order("created_at", { ascending: false }).limit(50),
       supabase.from("listing_inquiries").select(inquirySelect)
+        .eq("buyer_id", user.id).order("created_at", { ascending: false }).limit(50),
+      supabase.from("marketplace_orders").select("id,listing_title_snapshot,item_price,shipping_amount,shipping_payer,payment_method,payment_status,order_status,buyer_id,seller_id,created_at")
+        .eq("seller_id", user.id).order("created_at", { ascending: false }).limit(50),
+      supabase.from("marketplace_orders").select("id,listing_title_snapshot,item_price,shipping_amount,shipping_payer,payment_method,payment_status,order_status,buyer_id,seller_id,created_at")
         .eq("buyer_id", user.id).order("created_at", { ascending: false }).limit(50),
     ]);
     if (error) throw error;
@@ -90,6 +100,7 @@ export default function MyPage() {
       supabase.from("exchange_requests").select(exchangeSelect).eq("requester_id", user.id).order("created_at", { ascending: false }).limit(50),
     ]);
     if (receivedExchangeError || sentExchangeError) setMessage("交換機能のデータベース設定が未完了です。");
+    if (receivedOrderError || sentOrderError) setMessage("注文履歴を読み込めませんでした。ページを再読み込みしてください。");
     if (inquiryError || sentError) {
       setMessage("お問い合わせ機能の設定が未完了です。Supabaseで supabase/marketplace.sql を実行してください。");
     }
@@ -98,6 +109,7 @@ export default function MyPage() {
     setNickname(user.user_metadata?.nickname ?? "会員");
     setIsAdmin(user.app_metadata?.role === "admin");
     setItems((data ?? []) as MyListing[]);
+    setOrders([...new Map([...(receivedOrderData ?? []), ...(sentOrderData ?? [])].map(order => [order.id, order])).values()] as MyOrder[]);
     setInquiries((inquiryData ?? []) as unknown as Inquiry[]);
     setSentInquiries((sentData ?? []) as unknown as Inquiry[]);
     await loadUnreadMessageCounts(user.id, [...new Set([...(inquiryData ?? []).map(item => item.id), ...(sentData ?? []).map(item => item.id)])]);
@@ -259,6 +271,17 @@ export default function MyPage() {
           <p className="eyebrow">ACCOUNT</p><h2>{nickname} さん</h2>
           <div className="profile-line"><span>メールアドレス</span><b>{email}</b></div>
           <div className="actions"><Link className="button gold" href="/listings/new">商品を出品する</Link><button className="button outline" onClick={signOut} disabled={busy}>{busy ? "処理中..." : "ログアウト"}</button></div>
+        </section>
+        <section className="inbox-section">
+          <div className="section-heading"><div><p className="eyebrow">MY ORDERS</p><h2>注文・購入履歴</h2></div><span className="muted">{orders.length} 件</span></div>
+          {orders.length === 0 ? <div className="empty-market"><p>注文履歴はまだありません。</p></div> : <div className="inquiry-list">
+            {orders.map(order => <article className="inquiry-card" key={order.id}>
+              <div className="inquiry-meta"><b>{order.listing_title_snapshot}</b><span className="muted">{order.buyer_id === accountId ? "購入者" : "出品者"}</span></div>
+              <p>商品価格：{"¥" + order.item_price.toLocaleString("ja-JP")} ／ {order.payment_method === "paypay" ? "PayPay" : "着払い"}</p>
+              <p className="muted">状態：{order.order_status === "pending_seller_acceptance" ? "出品者の承認待ち" : order.order_status === "accepted" ? "承認済み" : order.order_status === "shipped" ? "発送済み" : order.order_status === "completed" ? "取引完了" : order.order_status === "rejected" ? "辞退" : order.order_status === "cancelled" ? "キャンセル" : order.order_status}</p>
+              <Link className="button outline" href={"/orders/" + order.id}>注文内容を開く</Link>
+            </article>)}
+          </div>}
         </section>
         <section>
           <div className="section-heading"><div><p className="eyebrow">MY LISTINGS</p><h2>自分の出品</h2></div><span className="muted">{items.length} 件</span></div>
