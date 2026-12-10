@@ -100,7 +100,7 @@ begin
     order_id, actor_id, event_type, note
   ) values (
     p_order_id, v_user_id, 'buyer_confirmed_shipping_terms',
-    '購入者が送料・負担者を確認'
+    '送料：' || v_order.shipping_amount::text || '円 / 負担者：' || v_order.shipping_payer
   );
 end;
 $function$;
