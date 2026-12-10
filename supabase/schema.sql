@@ -23,7 +23,7 @@ alter table public.listings enable row level security;
 
 drop policy if exists "Anyone can view approved listings" on public.listings;
 create policy "Anyone can view approved listings" on public.listings
-  for select using (status = 'approved' or auth.uid() = seller_id);
+  for select using (status = 'approved' or auth.uid() = seller_id or (auth.jwt()->'app_metadata'->>'role') = 'admin');
 
 drop policy if exists "Authenticated users can submit listings" on public.listings;
 create policy "Authenticated users can submit listings" on public.listings
@@ -57,3 +57,11 @@ create policy "Users update own listing photos" on storage.objects
   ) with check (
     bucket_id = 'listing-photos' and (storage.foldername(name))[1] = auth.uid()::text
   );
+
+
+-- Admins can approve or reject pending listings.
+drop policy if exists "Admins can review listings" on public.listings;
+create policy "Admins can review listings" on public.listings
+  for update to authenticated
+  using ((auth.jwt()->'app_metadata'->>'role') = 'admin' and status = 'pending_review')
+  with check ((auth.jwt()->'app_metadata'->>'role') = 'admin' and status in ('approved','rejected'));
