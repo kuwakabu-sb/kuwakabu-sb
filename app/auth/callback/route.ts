@@ -6,7 +6,18 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
   const next = url.searchParams.get("next") ?? "/mypage";
-  const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/mypage";
+  let safeNext = "/mypage";
+
+  // Resolve and validate the redirect against this request's origin.
+  // This also rejects backslash-based and encoded external redirect tricks.
+  try {
+    const candidate = new URL(next, url.origin);
+    if (next.startsWith("/") && candidate.origin === url.origin) {
+      safeNext = candidate.pathname + candidate.search + candidate.hash;
+    }
+  } catch {
+    safeNext = "/mypage";
+  }
 
   if (code) {
     const cookieStore = await cookies();
