@@ -11,7 +11,7 @@ type MyListing = {
 };
 type Favorite = { listing_id: string; listings: { title: string; price: number; photo_url: string } | null };
 type ExchangeRequest = {
-  id: string; listing_id: string; requester_id: string; owner_id: string;
+  id: string; listing_id: string; offered_listing_id: string | null; requester_id: string; owner_id: string;
   offer_description: string; cash_from_requester: number; status: "pending" | "accepted" | "rejected" | "cancelled" | "completed";
   created_at: string; listings: { title: string } | null;
 };
@@ -60,7 +60,7 @@ export default function MyPage() {
     const { data: favoriteData, error: favoriteError } = await supabase.from("listing_favorites")
       .select("listing_id,listings(title,price,photo_url)").eq("user_id", user.id).order("created_at", { ascending: false });
     if (favoriteError) setMessage("お気に入り機能を使うには supabase/features.sql の実行が必要です。");
-    const exchangeSelect = "id,listing_id,requester_id,owner_id,offer_description,cash_from_requester,status,created_at,listings(title)";
+    const exchangeSelect = "id,listing_id,offered_listing_id,requester_id,owner_id,offer_description,cash_from_requester,status,created_at,listings(title)";
     const [{ data: receivedExchangeData, error: receivedExchangeError }, { data: sentExchangeData, error: sentExchangeError }] = await Promise.all([
       supabase.from("exchange_requests").select(exchangeSelect).eq("owner_id", user.id).order("created_at", { ascending: false }).limit(50),
       supabase.from("exchange_requests").select(exchangeSelect).eq("requester_id", user.id).order("created_at", { ascending: false }).limit(50),
@@ -173,9 +173,9 @@ export default function MyPage() {
     <main className="shell page-shell">
       <header className="topbar">
         <Link className="brand" href="/"><span className="mark">K</span><span>KUWAKABU <b>SB</b></span></Link>
-        <nav><Link href="/listings">商品一覧</Link>{isAdmin && <Link href="/admin/review">出品審査</Link>}<Link className="button gold" href="/listings/new">出品する</Link></nav>
+        <nav><Link href="/listings">商品一覧</Link><Link href="/exchange">交換広場</Link>{isAdmin && <Link href="/admin/review">出品審査</Link>}<Link className="button gold" href="/listings/new">出品する</Link></nav>
       </header>
-      <section className="page-heading"><p className="eyebrow">MY ACCOUNT</p><h1>マイページ</h1><p className="muted">会員情報・出品状況・お問い合わせを確認できます。</p></section>
+      <section className="page-heading"><p className="eyebrow">MY ACCOUNT</p><h1>マイページ</h1><p className="muted">会員情報・出品状況・お問い合わせ・交換の連絡を確認できます。</p></section>
       {loading ? <p className="muted">読み込み中...</p> : <>
         <section className="auth-card profile-card">
           <p className="eyebrow">ACCOUNT</p><h2>{nickname} さん</h2>
@@ -232,7 +232,7 @@ export default function MyPage() {
           <div className="section-heading"><div><p className="eyebrow">EXCHANGE INBOX</p><h2>届いた交換申請</h2></div><span className="muted">{receivedExchanges.filter(item => item.status === "pending").length} 件未対応</span></div>
           {receivedExchanges.length === 0 ? <div className="empty-market"><p>交換申請はまだありません。</p></div> : <div className="inquiry-list">{receivedExchanges.map(item => <article className="inquiry-card" key={item.id}>
             <div className="inquiry-meta"><b>{item.listings?.title ?? "出品商品"}</b><span className="muted">{item.status === "pending" ? "返答待ち" : item.status === "accepted" ? "承認済み" : item.status === "rejected" ? "辞退" : item.status === "cancelled" ? "申請取消" : "完了"}</span></div>
-            <p>{item.offer_description}</p><p className="muted">申請者からの差額：¥{item.cash_from_requester.toLocaleString("ja-JP")}</p>
+            <p>{item.offer_description}</p><p className="muted">申請者からの差額：¥{item.cash_from_requester.toLocaleString("ja-JP")}</p><Link className="button outline" href={`/exchange/${item.id}`}>交換ページ・メッセージを開く</Link>
             {item.status === "pending" && <div className="actions"><button className="button gold" disabled={!!busyId} onClick={() => respondToExchange(item, "accepted")}>交換を承認</button><button className="button outline" disabled={!!busyId} onClick={() => respondToExchange(item, "rejected")}>辞退する</button></div>}
           </article>)}</div>}
         </section>
@@ -240,7 +240,7 @@ export default function MyPage() {
           <div className="section-heading"><div><p className="eyebrow">MY EXCHANGE REQUESTS</p><h2>自分が申し込んだ交換</h2></div><span className="muted">{sentExchanges.length} 件</span></div>
           {sentExchanges.length === 0 ? <div className="empty-market"><p>申し込んだ交換はありません。</p></div> : <div className="inquiry-list">{sentExchanges.map(item => <article className="inquiry-card" key={item.id}>
             <div className="inquiry-meta"><b>{item.listings?.title ?? "交換希望商品"}</b><span className="muted">{item.status === "pending" ? "返答待ち" : item.status === "accepted" ? "承認済み" : item.status === "rejected" ? "辞退" : item.status === "cancelled" ? "申請取消" : "完了"}</span></div>
-            <p>{item.offer_description}</p><p className="muted">追加差額：¥{item.cash_from_requester.toLocaleString("ja-JP")}</p>
+            <p>{item.offer_description}</p><p className="muted">追加差額：¥{item.cash_from_requester.toLocaleString("ja-JP")}</p><Link className="button outline" href={`/exchange/${item.id}`}>交換ページ・メッセージを開く</Link>
           </article>)}</div>}
         </section>
       </>}
