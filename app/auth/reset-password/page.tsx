@@ -53,7 +53,16 @@ export default function ResetPasswordPage() {
       router.push("/");
       router.refresh();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "パスワードを更新できませんでした。");
+      const authError = error as { code?: string; message?: string };
+      const code = authError?.code;
+      setMessage(
+        code === "weak_password" ? "パスワードが弱すぎます。別のパスワードを設定してください。" :
+        code === "same_password" ? "現在と同じパスワードは設定できません。別のパスワードを入力してください。" :
+        code === "session_not_found" || code === "otp_expired" ? "再設定リンクの有効期限が切れているか、すでに使用されています。新しい再設定メールを送ってください。" :
+        code === "over_request_rate_limit" || code === "over_email_send_rate_limit" ? "操作回数の上限に達しました。しばらく時間をおいて再度お試しください。" :
+        authError?.message?.toLowerCase().includes("fetch") || authError?.message?.toLowerCase().includes("network") ? "通信に失敗しました。インターネット接続を確認して、もう一度お試しください。" :
+        "パスワードを更新できませんでした。入力内容と再設定リンクを確認して、もう一度お試しください。"
+      );
     } finally {
       setBusy(false);
     }
