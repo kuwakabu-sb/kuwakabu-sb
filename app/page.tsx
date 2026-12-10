@@ -24,6 +24,15 @@ export default function Home() {
   const [marketLoading, setMarketLoading] = useState(true);
 
   useEffect(() => {
+    const authStatus = new URLSearchParams(window.location.search).get("auth");
+    if (authStatus === "callback_error") {
+      setMode("login");
+      setShowAuth(true);
+      setMessage("メール確認を完了できませんでした。リンクの有効期限を確認して、もう一度お試しください。");
+    }
+  }, []);
+
+  useEffect(() => {
     let active = true;
     async function loadRecent() {
       try {
