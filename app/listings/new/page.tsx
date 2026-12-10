@@ -22,6 +22,9 @@ export default function NewListingPage() {
 
   async function submit(e:FormEvent<HTMLFormElement>) {
     e.preventDefault(); setBusy(true); setMessage("");
+    let supabaseClient: ReturnType<typeof createClient> | null = null;
+    const uploadedStoragePaths: string[] = [];
+    let listingCreated = false;
     try {
       if (photos.length === 0) throw new Error("商品写真を1枚以上選択してください。");
       if (photos.length > 5) throw new Error("写真は最大5枚までです。");
@@ -30,6 +33,7 @@ export default function NewListingPage() {
       if (photos.some(file => !["image/jpeg","image/png","image/webp"].includes(file.type))) throw new Error("写真はJPEG・PNG・WebP形式にしてください。");
       if (photos.some(file => file.size > 5*1024*1024)) throw new Error("写真1枚につき5MB以下にしてください。");
       const supabase=createClient();
+      supabaseClient = supabase;
       const {data:{user},error:authError}=await supabase.auth.getUser();
       if(authError) throw authError;
       if(!user) throw new Error("出品にはログインが必要です。トップページからログインしてください。");
@@ -39,6 +43,7 @@ export default function NewListingPage() {
         const path=user.id+"/"+crypto.randomUUID()+"."+ext;
         const {error:uploadError}=await supabase.storage.from("listing-photos").upload(path,file,{upsert:false,contentType:file.type});
         if(uploadError) throw uploadError;
+        uploadedStoragePaths.push(path);
         photoUrls.push(supabase.storage.from("listing-photos").getPublicUrl(path).data.publicUrl);
       }
       const publicUrl=photoUrls[0];
@@ -48,11 +53,18 @@ export default function NewListingPage() {
         listing_type:listingType,trade_want:listingType === "sale" ? null : tradeWant.trim(),allow_cash_difference:listingType !== "sale" && allowCashDifference
       }).select("status").single();
       if(insertError) throw insertError;
+      listingCreated = true;
       setMessage(createdListing?.status === "approved" ? "出品が完了しました。商品一覧に公開されています。" : "出品を受け付けました。価格などの確認が必要なため、管理者の確認後に公開されます。");
       setTitle("");setSpecies("");setPrice("");setDescription("");setPhotos([]);setTradeWant("");setListingType("sale");setAllowCashDifference(false);
       const input=document.getElementById("listing-photo") as HTMLInputElement|null;
       if(input) input.value="";
-    } catch(err) { setMessage(err instanceof Error?err.message:"出品に失敗しました。"); }
+    } catch(err) {
+      if (!listingCreated && supabaseClient && uploadedStoragePaths.length > 0) {
+        const { error: cleanupError } = await supabaseClient.storage.from("listing-photos").remove(uploadedStoragePaths);
+        if (cleanupError) console.error("出品失敗後の写真クリーンアップに失敗しました。", cleanupError);
+      }
+      setMessage(err instanceof Error?err.message:"出品に失敗しました。");
+    }
     finally { setBusy(false); }
   }
 
