@@ -23,7 +23,7 @@ export default function EditListingPage() {
       const {data,error}=await supabase.from("listings").select("seller_id,title,category,species,price,description,status,listing_type,trade_want,allow_cash_difference").eq("id",id).single();
       if(error) throw error;
       if(data.seller_id!==user.id) throw new Error("この商品を編集する権限がありません。");
-      if(!["pending_review","approved"].includes(data.status)) throw new Error("この商品の状態では編集できません。");
+      if(!["pending_review","approved","rejected"].includes(data.status)) throw new Error("この商品の状態では編集できません。");
       if(active){setTitle(data.title);setCategory(data.category);setSpecies(data.species??"");setPrice(data.price===null?"":String(data.price));setDescription(data.description);setStatus(data.status);setListingType(data.listing_type??"sale");setTradeWant(data.trade_want??"");setAllowCashDifference(!!data.allow_cash_difference);}
     } catch(e){if(active)setMessage(e instanceof Error?e.message:"読み込めませんでした。");}
     finally{if(active)setLoading(false);}
@@ -50,7 +50,7 @@ export default function EditListingPage() {
     <header className="topbar"><Link className="brand" href="/"><span className="mark">K</span><span>KUWAKABU <b>SB</b></span></Link><nav><Link href="/mypage">マイページ</Link></nav></header>
     <section className="page-heading"><p className="eyebrow">EDIT LISTING</p><h1>出品内容を編集</h1><p className="muted">写真は現在のものを引き継ぎます。内容を正確に記載してください。</p></section>
     {loading?<p className="muted">読み込み中...</p>:message && !title?<p className="notice">{message}</p>:<form className="listing-form" onSubmit={save}>
-      <p className="form-hint">現在の状態：{status==="approved"?"掲載中":"審査中"}。掲載中の商品を編集すると再審査となり、承認まで一時的に非公開になります。</p>
+      <p className="form-hint">現在の状態：{status==="approved"?"掲載中":status==="rejected"?"非承認":"審査中"}。{status==="rejected"?"内容を修正して再審査に提出できます。":status==="approved"?"掲載中の商品を編集すると再審査となり、承認まで一時的に非公開になります。":"審査中の内容を修正できます。"}</p>
       <label>商品名<input required maxLength={100} value={title} onChange={e=>setTitle(e.target.value)}/></label>
       <label>カテゴリ<select value={category} onChange={e=>setCategory(e.target.value)}><option>クワガタ</option><option>カブトムシ</option><option>幼虫</option><option>用品</option></select></label>
       <label>種類・産地・血統など<input maxLength={120} value={species} onChange={e=>setSpecies(e.target.value)}/></label>
