@@ -240,7 +240,7 @@ export default function MyPage() {
           {inquiries.length === 0 ? <div className="empty-market"><p>お問い合わせはまだありません。</p></div> :
             <div className="inquiry-list">{inquiries.map(item => <article className={item.read_at ? "inquiry-card read" : "inquiry-card unread"} key={item.id}>
               <div className="inquiry-meta"><b>{item.listings?.title ?? "出品商品"}</b><span className="muted">{new Date(item.created_at).toLocaleString("ja-JP")}</span></div>
-              <p>{item.message}</p><small className="muted">送信者ID：{item.buyer_id.slice(0, 8)}…</small>
+              <p>{item.message}</p><small className="muted">送信者ID：{item.buyer_id.slice(0, 8)}…</small><div className="actions"><Link className="button outline" href={`/inquiries/${item.id}`}>チャットを開く</Link></div>
               <label className="reply-label">出品者からの返信<textarea rows={3} maxLength={2000} value={replyDrafts[item.id] ?? item.seller_reply ?? ""} onChange={e => setReplyDrafts(current => ({ ...current, [item.id]: e.target.value }))} placeholder="質問への回答を入力" /></label>
               <div className="actions">
                 {!item.read_at && <button className="button outline" onClick={() => markRead(item)}>既読にする</button>}
@@ -254,6 +254,7 @@ export default function MyPage() {
             <div className="inquiry-list">{sentInquiries.map(item => <article className="inquiry-card" key={item.id}>
               <div className="inquiry-meta"><b>{item.listings?.title ?? "出品商品"}</b><span className="muted">{new Date(item.created_at).toLocaleString("ja-JP")}</span></div>
               <p>{item.message}</p>
+              <div className="actions"><Link className="button outline" href={`/inquiries/${item.id}`}>チャットを開く</Link></div>
               {item.seller_reply ? <div className="seller-reply"><b>出品者からの返信</b><p>{item.seller_reply}</p><small className="muted">{item.replied_at ? new Date(item.replied_at).toLocaleString("ja-JP") : ""}</small></div> : <p className="muted">出品者からの返信をお待ちください。</p>}
             </article>)}</div>}
         </section>
