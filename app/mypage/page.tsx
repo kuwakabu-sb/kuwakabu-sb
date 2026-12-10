@@ -12,7 +12,7 @@ type MyListing = {
 type Favorite = { listing_id: string; listings: { title: string; price: number; photo_url: string } | null };
 type ExchangeRequest = {
   id: string; listing_id: string; offered_listing_id: string | null; requester_id: string; owner_id: string;
-  offer_description: string; cash_from_requester: number; status: string;
+  offer_description: string; cash_from_requester: number; cash_from_owner: number; status: string;
   created_at: string; listings: { title: string } | null;
 };
 type Inquiry = {
@@ -60,7 +60,7 @@ export default function MyPage() {
     const { data: favoriteData, error: favoriteError } = await supabase.from("listing_favorites")
       .select("listing_id,listings(title,price,photo_url)").eq("user_id", user.id).order("created_at", { ascending: false });
     if (favoriteError) setMessage("お気に入り機能を使うには supabase/features.sql の実行が必要です。");
-    const exchangeSelect = "id,listing_id,offered_listing_id,requester_id,owner_id,offer_description,cash_from_requester,status,created_at,listings(title)";
+    const exchangeSelect = "id,listing_id,offered_listing_id,requester_id,owner_id,offer_description,cash_from_requester,cash_from_owner,status,created_at,listings(title)";
     const [{ data: receivedExchangeData, error: receivedExchangeError }, { data: sentExchangeData, error: sentExchangeError }] = await Promise.all([
       supabase.from("exchange_requests").select(exchangeSelect).eq("owner_id", user.id).order("created_at", { ascending: false }).limit(50),
       supabase.from("exchange_requests").select(exchangeSelect).eq("requester_id", user.id).order("created_at", { ascending: false }).limit(50),
@@ -232,7 +232,7 @@ export default function MyPage() {
           <div className="section-heading"><div><p className="eyebrow">MY EXCHANGE REQUESTS</p><h2>自分が申し込んだ交換</h2></div><span className="muted">{sentExchanges.length} 件</span></div>
           {sentExchanges.length === 0 ? <div className="empty-market"><p>申し込んだ交換はありません。</p></div> : <div className="inquiry-list">{sentExchanges.map(item => <article className="inquiry-card" key={item.id}>
             <div className="inquiry-meta"><b>{item.listings?.title ?? "交換希望商品"}</b><span className="muted">{item.status === "pending" ? "出品者の選考待ち" : item.status === "negotiating" ? "交渉中" : item.status === "failed" ? "交渉失敗" : item.status === "not_selected" ? "今回は選ばれませんでした" : item.status === "cancelled" ? "申請取消" : item.status === "completed" ? "交換完了" : item.status}</span></div>
-            <p>{item.offer_description}</p><p className="muted">追加差額の提案：¥{item.cash_from_requester.toLocaleString("ja-JP")}</p>
+            <p>{item.offer_description}</p><p className="muted">差額提案：{item.cash_from_requester>0 ? `希望者から出品者へ ¥${item.cash_from_requester.toLocaleString("ja-JP")}` : item.cash_from_owner>0 ? `出品者から希望者へ ¥${item.cash_from_owner.toLocaleString("ja-JP")}` : "現金差額なし"}</p>
             {["negotiating","failed","completed"].includes(item.status) && <Link className="button outline" href={`/exchange/${item.id}`}>交換チャットを開く</Link>}
             {item.status === "pending" && <p className="form-hint">出品者が候補を選ぶまでお待ちください。</p>}
           </article>)}</div>}
