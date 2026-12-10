@@ -21,6 +21,7 @@ export default function AdminReviewPage() {
   const [message, setMessage] = useState("");
   const [alerts, setAlerts] = useState<AdminAlert[]>([]);
   const [reports, setReports] = useState<ListingReport[]>([]);
+  const [rejectReasons, setRejectReasons] = useState<Record<string, string>>({});
 
   async function load() {
     setLoading(true);
@@ -34,7 +35,7 @@ export default function AdminReviewPage() {
         return;
       }
       const { data, error } = await supabase.from("listings")
-        .select("id,title,category,species,price,description,photo_url,photo_urls,created_at,listing_type,trade_want,allow_cash_difference")
+        .select("id,title,category,species,price,description,photo_url,photo_urls,created_at,listing_type,trade_want,allow_cash_difference,review_note")
         .eq("status", "pending_review").order("created_at", { ascending: true });
       if (error) throw error;
       setItems((data ?? []) as ReviewItem[]);
@@ -69,8 +70,12 @@ export default function AdminReviewPage() {
     if (!window.confirm(`「${item.title}」を${label}しますか？`)) return;
     setBusyId(item.id); setMessage("");
     try {
+      const reviewNote = status === "rejected" ? (rejectReasons[item.id] ?? "").trim() : null;
+      if (status === "rejected" && (!reviewNote || reviewNote.length < 5 || reviewNote.length > 500)) {
+        throw new Error("非承認理由を5〜500文字で入力してください。");
+      }
       const { error } = await createClient().from("listings")
-        .update({ status, updated_at: new Date().toISOString() })
+        .update({ status, review_note: reviewNote, updated_at: new Date().toISOString() })
         .eq("id", item.id).eq("status", "pending_review");
       if (error) throw error;
       setItems(current => current.filter(entry => entry.id !== item.id));
@@ -102,7 +107,10 @@ export default function AdminReviewPage() {
         <div className="review-content"><p className="eyebrow">{item.category} ・ {item.listing_type === "trade" ? "交換のみ" : item.listing_type === "both" ? "販売・交換" : "販売のみ"} ・ {item.price === null ? "価格なし" : `¥${item.price.toLocaleString("ja-JP")}`}</p><h2>{item.title}</h2>
           {item.species && <p className="muted">{item.species}</p>}{item.trade_want && <p className="form-hint">交換希望：{item.trade_want}{item.allow_cash_difference ? "（差額相談可）" : ""}</p>}<p className="review-description">{item.description}</p>
           <p className="form-hint">申請日：{new Date(item.created_at).toLocaleString("ja-JP")}</p>
-          <div className="actions"><button className="button gold" disabled={!!busyId} onClick={() => decide(item, "approved")}>{busyId === item.id ? "処理中..." : "掲載を承認"}</button><button className="button outline" disabled={!!busyId} onClick={() => decide(item, "rejected")}>非承認</button></div>
+          <label>非承認理由（非承認にする場合は必須・5〜500文字）
+            <textarea rows={3} maxLength={500} value={rejectReasons[item.id] ?? ""} onChange={event => setRejectReasons(current => ({ ...current, [item.id]: event.target.value }))} placeholder="例：写真で個体の状態を確認できないため、全身が分かる写真を追加してください。" />
+          </label>
+          <div className="actions"><button className="button gold" disabled={!!busyId} onClick={() => decide(item, "approved")}>{busyId === item.id ? "処理中..." : "掲載を承認"}</button><button className="button outline" disabled={!!busyId || (rejectReasons[item.id] ?? "").trim().length < 5} onClick={() => decide(item, "rejected")}>理由を付けて非承認</button></div>
         </div>
       </article>)}</div>}
   </main>;
