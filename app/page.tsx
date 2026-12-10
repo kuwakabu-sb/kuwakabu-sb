@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";\nimport { FormEvent, useState } from "react";
+import Link from "next/link";
+import { FormEvent, useState } from "react";
 import { createClient } from "../client";
 
 type Mode = "login" | "signup";
