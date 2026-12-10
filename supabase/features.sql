@@ -87,7 +87,7 @@ begin
   if (select auth.uid()) is null then
     raise exception 'Authenticated request required.';
   end if;
-  if new.status <> 'pending_review' then return new; end if;
+  if new.status not in ('pending_review','approved') then return new; end if;
   if new.price >= 500000 then
     reason := '商品価格が50万円以上です。価格の妥当性を確認してください。';
   else
