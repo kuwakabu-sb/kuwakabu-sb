@@ -292,6 +292,7 @@ export default function MyPage() {
               <p className="form-hint">未精算の手数料が残っている間は、システムが新しい出品申請・交換申請を受け付けません。運営が実際の入金を確認し、台帳を精算済みに更新した後に制限が解除されます。</p>
               <p className="form-hint"><strong>お早めに精算手続きをお願いします。</strong>送金先や方法が分からない場合、または金額に心当たりがない場合は、送金せず運営に確認してください。運営から案内されていない宛先へ送金しないでください。</p>
               <p className="form-hint">現在、アプリ内の自動決済・自動引落しはありません。送金しただけでは自動で支払済みにならず、運営による入金確認が必要です。</p>
+              <p className="form-hint">この画面では、設定されていない支払期限・延滞金・罰金・法的措置を表示していません。金額や手数料ルールに異議がある場合は、精算前に運営へ確認してください。</p>
             </div>
             <div className="inquiry-list">{dueFees.map(fee => <article className="inquiry-card" key={fee.id}>
               <div className="inquiry-meta"><b>{fee.fee_kind === "sale" ? "売買成立手数料" : "交換差額手数料"}</b><span className="muted">発生日：{new Date(fee.created_at).toLocaleDateString("ja-JP")}</span></div>
