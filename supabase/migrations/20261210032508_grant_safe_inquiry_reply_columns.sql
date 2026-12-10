@@ -1,0 +1,1 @@
+grant update (read_at, seller_reply, replied_at) on table public.listing_inquiries to authenticated;
