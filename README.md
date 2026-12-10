@@ -1,64 +1,61 @@
-# クワカブSB starter
+# クワカブSB
 
-Next.js + Supabase の初期プロジェクトです。黒×ゴールドのトップページ、会員登録、ログイン、マイページを含みます。
+クワガタ・カブトムシ専門の売買マーケットプレイス。Next.js 15 + Supabase で構築しています。UIは黒×ゴールドです。
 
-## 1. 必要なもの
-- Node.js 20.9 以上
-- Supabase プロジェクト
+## 実装済み
 
-## 2. 起動
+- メールアドレスでの会員登録・ログイン
+- トップページの商品プレビュー、カテゴリ絞り込み、商品検索
+- 承認済み商品の一覧・詳細表示
+- 写真必須の出品申請（審査待ち状態で登録）
+- マイページ（自分の出品状況、申請取り消し、売却済みへの変更）
+- 管理者向け出品審査（承認・非承認）
+- 商品詳細から出品者への非公開お問い合わせ
+- 出品者の受信箱、未読表示、既読処理
+- スマートフォン向けレイアウト
+
+## ローカル起動
+
+必要環境：Node.js 20.9 以上
+
 ```bash
 npm install
 cp .env.example .env.local
-```
-`.env.local` に Supabase の Project URL と anon / publishable key を設定します。`service_role` や secret key は絶対にブラウザ用環境変数へ入れないでください。
-
-```bash
 npm run dev
 ```
-ブラウザで http://localhost:3000 を開きます。
 
-## 3. Supabase 設定
-- Authentication > Providers > Email を有効にする
-- Email confirmation を有効にする場合、メール内リンクの遷移先に合わせて Authentication > URL Configuration の Site URL / Redirect URLs を設定する
-- `profiles` テーブルに `id`, `nickname`, `created_at` があり、RLS が有効であることを確認する
-- 新規 auth.users 作成時に profiles を作るトリガー `on_auth_user_created` が存在することを確認する
+`.env.local` に次の値を設定します。
 
-このリポジトリは、既存のテーブルを自動で削除・作り直しません。SQLを再実行する前に、SupabaseのTable EditorとSQL Editorで現在の構造を確認してください。
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`（Supabaseのpublishable keyを使用する場合も、この環境変数名に設定）
 
-## 注意
-これは開発用スターターです。決済、出品、取引、チャット、本人確認、管理画面、配送、返金・紛争処理はまだ実装していません。公開前にセキュリティ、利用規約、特定商取引法・動植物関連法令、未成年者の取引条件、決済事業者の許可範囲を確認してください。
+`service_role` や secret key を `NEXT_PUBLIC_*` に設定してはいけません。
 
+## Supabaseの初期設定
 
-## マーケット機能のセットアップ
+Supabase Dashboard の SQL Editor で、次の順番にSQLを実行します。
 
-出品・商品一覧・商品詳細は追加済みです。Supabase側で次の初期設定が必要です。
+1. `supabase/schema.sql` — 出品テーブル、写真ストレージ、基本RLS
+2. `supabase/moderation.sql` — 管理者審査と申請取消の権限
+3. `supabase/marketplace.sql` — お問い合わせ受信箱と売却済み変更の権限
 
-1. Supabase Dashboard の SQL Editor を開き、`supabase/schema.sql` の内容を実行します。
-2. Authentication > Providers で Email を有効にします。
-3. Vercel の Environment Variables に `NEXT_PUBLIC_SUPABASE_URL` と `NEXT_PUBLIC_SUPABASE_ANON_KEY` を設定し、再デプロイします。
-4. メール確認を有効にする場合は Authentication > URL Configuration の Site URL と Redirect URLs を本番ドメインに合わせます。
+SQL実行前に、既存のテーブル・ポリシーを確認してください。SQLは既存データを削除する設計ではありませんが、同名ポリシーの再作成を行います。
 
-出品はログインユーザーのみ可能で、写真が必須です。新規出品は `pending_review` で登録され、管理者が確認して `approved` にした商品だけが公開一覧に表示されます。管理者の承認は Supabase Dashboard の権限を持つ担当者が行ってください。例：
+Authentication > Providers で Email を有効にします。メール確認を使う場合は Authentication > URL Configuration の Site URL / Redirect URLs を本番ドメインに合わせてください。
 
-```sql
-update public.listings
-set status = 'approved', updated_at = now()
-where id = '対象商品のUUID' and status = 'pending_review';
-```
+## 管理者設定
 
-この段階では決済・購入確定・配送・返品や紛争対応は未実装です。実際の売買を開始する前に、決済事業者の利用条件、年齢・本人確認、特定商取引法、動植物・外来生物関連法令、発送条件、禁止商品の運用を整備してください。特に未成年者の出品・購入には保護者の同意やサービス規約上の条件を確認してください。
+管理者ユーザーの `app_metadata` に、信頼できる管理者が `{"role":"admin"}` を設定します。ユーザー自身が変更できる `user_metadata` は使用しないでください。管理者はログイン後 `/admin/review` で審査できます。
 
+## Vercel公開設定
 
-## 管理者審査・出品申請の取り消し
+Vercelの Project Settings > Environment Variables に Supabase URL と publishable/anon key を設定し、Production / Preview の対象環境を選択して保存後、再デプロイします。GitHubの `main` ブランチへのpushで自動デプロイする設定の場合も、VercelのDeploymentsでビルド結果を確認してください。
 
-1. Supabase SQL Editor で `supabase/moderation.sql` を実行します。
-2. 管理者にするユーザーの `app_metadata` に、信頼できる管理者が `{"role":"admin"}` を設定します。ユーザー自身が変更できる `user_metadata` には設定しないでください。
-3. 管理者はログイン後、`/admin/review` で審査待ち出品を承認・非承認にできます。
-4. 出品者はマイページから審査中の申請を取り消せます。
+## 重要：まだ実装していないもの
 
-管理画面の表示制御だけでなく、データベースの RLS ポリシーでも管理者権限を検証します。管理者ロールは必ず信頼できる管理手段で付与してください。
+- オンライン決済、購入確定、代金の預かり・売上金送金
+- 配送ラベル、追跡、返品・返金・紛争処理
+- 本人確認、年齢確認、通報・違反者対応の運用機能
+- 商品編集、複数画像アップロード、リアルタイムチャット
 
-## 取引・決済について
-
-現在は出品申請、審査、公開一覧、商品詳細、会員ページまでの段階です。購入確定・代金受領・売上金の保管や送金はまだ実装していません。決済事業者との契約、本人確認、未成年者の利用条件、返金・紛争対応、特定商取引法および生体の発送・輸入関連法令を確認せずに、実際の決済を開始しないでください。
+現在のお問い合わせは、出品者へメッセージを送るための機能であり、購入契約・購入確定・支払いを意味しません。決済事業者との契約、未成年者の利用条件、本人確認、特定商取引法、動植物・外来生物関連法令、生体の発送・輸入条件、返金・紛争対応を整備するまで、実際の決済や売買を開始しないでください。
