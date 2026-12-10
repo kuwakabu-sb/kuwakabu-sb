@@ -58,5 +58,6 @@ revoke update on public.listing_inquiries from authenticated;
 grant update (read_at, seller_reply, replied_at) on public.listing_inquiries to authenticated;
 
 -- Only authenticated participants can access inquiry records.
-revoke all on public.listing_inquiries from anon;
+revoke all on public.listing_inquiries from anon, authenticated;
 grant select, insert on public.listing_inquiries to authenticated;
+grant update (read_at, seller_reply, replied_at) on public.listing_inquiries to authenticated;
