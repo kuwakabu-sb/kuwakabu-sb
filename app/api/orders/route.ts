@@ -49,6 +49,11 @@ export async function POST(request: Request) {
     if (body.paymentMethod !== "paypay" && body.paymentMethod !== "cod") {
       return json({ error: "支払い方法を選択してください。" }, 400);
     }
+    // PayPay remains unavailable until merchant onboarding, verified checkout,
+    // payment status handling, and marketplace settlement are approved.
+    if (body.paymentMethod === "paypay") {
+      return json({ error: "PayPay決済は現在準備中です。実際の決済接続が完了するまで選択できません。着払いを選択してください。" }, 409);
+    }
     if (body.buyerNote !== undefined && body.buyerNote !== null &&
         (typeof body.buyerNote !== "string" || body.buyerNote.trim().length > 1000)) {
       return json({ error: "購入時メモは1000文字以内で入力してください。" }, 400);
