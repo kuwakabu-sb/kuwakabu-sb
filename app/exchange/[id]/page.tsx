@@ -8,7 +8,7 @@ import { createClient } from "../../../client";
 
 type Item = { id:string; title:string; category:string; species:string|null; photo_url:string; price:number|null; trade_want:string|null };
 type Msg = { id:string; sender_id:string; message:string; created_at:string };
-type Req = { id:string; listing_id:string; offered_listing_id:string|null; owner_id:string; requester_id:string; offer_description:string; cash_from_requester:number; status:string };
+type Req = { id:string; listing_id:string; offered_listing_id:string|null; owner_id:string; requester_id:string; offer_description:string; cash_from_requester:number; cash_from_owner:number; status:string };
 
 export default function ExchangeChatPage() {
   const { id } = useParams<{id:string}>();
@@ -30,7 +30,7 @@ export default function ExchangeChatPage() {
     if (!user) { router.replace("/"); return; }
     setUserId(user.id);
     const {data:er,error:erError} = await supabase.from("exchange_requests")
-      .select("id,listing_id,offered_listing_id,owner_id,requester_id,offer_description,cash_from_requester,status")
+      .select("id,listing_id,offered_listing_id,owner_id,requester_id,offer_description,cash_from_requester,cash_from_owner,status")
       .eq("id",id).single();
     if (erError) throw erError;
     if (!er) throw new Error("交換情報が見つかりません。");
@@ -101,8 +101,8 @@ export default function ExchangeChatPage() {
           {offered&&<article className="listing-card"><img src={offered.photo_url} alt={offered.title}/><div className="listing-info"><span className="listing-category">希望者が交換に出す商品</span><h2>{offered.title}</h2><p className="muted">{offered.category} {offered.species??""}</p></div></article>}
         </div>
         <p className="form-hint">交換品の補足：{request.offer_description}</p>
-        <p className="form-hint">希望者からの差額提案：¥{request.cash_from_requester.toLocaleString("ja-JP")}</p>
-        {request.cash_from_requester>0&&<p className="form-hint">差額3％の運営手数料目安：¥{Math.floor(request.cash_from_requester*0.03).toLocaleString("ja-JP")}。現在、差額の自動徴収は未実装です。支払い方法は当事者間で確認してください。</p>}
+        <p className="form-hint">差額提案：{request.cash_from_requester>0 ? `交換希望者から出品者へ ¥${request.cash_from_requester.toLocaleString("ja-JP")}` : request.cash_from_owner>0 ? `出品者から交換希望者へ ¥${request.cash_from_owner.toLocaleString("ja-JP")}` : "現金差額なし"}</p>
+        {(request.cash_from_requester>0||request.cash_from_owner>0)&&<p className="form-hint">差額3％の運営手数料目安：¥{Math.floor(Math.max(request.cash_from_requester,request.cash_from_owner)*0.03).toLocaleString("ja-JP")}。現在、差額の自動徴収は未実装です。支払い方法は当事者間で確認してください。</p>}
         <div className="inquiry-panel"><h3>発送と手数料のルール</h3>
           <p className="muted">送料は原則として、お互いが自分の発送分を負担します。送料は運営手数料の計算に含めません。</p>
           <p className="muted">商品同士だけの交換は手数料0円。現金差額がある場合は差額の3％が運営手数料です。</p></div>
