@@ -2,6 +2,43 @@
 -- Run this SQL in Supabase SQL Editor. Review existing tables before applying.
 create extension if not exists pgcrypto;
 
+-- Public profile nickname created automatically when a new auth user signs up.
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  nickname text not null default 'ユーザー' check (char_length(nickname) between 1 and 24),
+  created_at timestamptz not null default now()
+);
+alter table public.profiles enable row level security;
+drop policy if exists "Profiles are viewable by everyone" on public.profiles;
+create policy "Profiles are viewable by everyone" on public.profiles
+  for select using (true);
+drop policy if exists "Users can update their own profile" on public.profiles;
+create policy "Users can update their own profile" on public.profiles
+  for update to authenticated using ((select auth.uid()) = id)
+  with check ((select auth.uid()) = id);
+
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  insert into public.profiles (id, nickname)
+  values (
+    new.id,
+    coalesce(nullif(new.raw_user_meta_data ->> 'nickname', ''), 'ユーザー')
+  );
+  return new;
+end;
+$function$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
+
 create table if not exists public.listings (
   id uuid primary key default gen_random_uuid(),
   seller_id uuid not null references auth.users(id) on delete cascade,
@@ -20,6 +57,8 @@ create index if not exists listings_public_created_idx on public.listings(status
 create index if not exists listings_seller_idx on public.listings(seller_id, created_at desc);
 
 alter table public.listings enable row level security;
+grant select on public.listings to anon, authenticated;
+grant insert, update, delete on public.listings to authenticated;
 
 drop policy if exists "Anyone can view approved listings" on public.listings;
 create policy "Anyone can view approved listings" on public.listings
