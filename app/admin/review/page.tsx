@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "../../client";
+import { createClient } from "../../../client";
 
 type ReviewItem = {
   id: string; title: string; category: string; species: string | null;
