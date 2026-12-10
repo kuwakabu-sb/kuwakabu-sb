@@ -58,7 +58,7 @@ export default function NewListingPage() {
 
   return <main className="shell page-shell">
     <header className="topbar"><Link className="brand" href="/"><span className="mark">K</span><span>KUWAKABU <b>SB</b></span></Link><nav><Link href="/listings">商品一覧</Link></nav></header>
-    <section className="page-heading"><p className="eyebrow">SELL ON KUWAKABU SB</p><h1>商品を出品する</h1><p className="muted">写真を1枚登録してください。問題がなければ自動で公開され、確認が必要な場合のみ管理者が審査します。</p></section>
+    <section className="page-heading"><p className="eyebrow">SELL ON KUWAKABU SB</p><h1>商品を出品する</h1><p className="muted">商品写真を1〜5枚登録してください。問題がなければ自動で公開され、価格確認が必要な場合のみ管理者の審査に回ります。</p></section>
     <form className="listing-form" onSubmit={submit}>
       <label>商品名<input required maxLength={100} value={title} onChange={e=>setTitle(e.target.value)} placeholder="例：スマトラオオヒラタ 成虫ペア"/></label>
       <label>カテゴリ<select value={category} onChange={e=>setCategory(e.target.value)}><option>クワガタ</option><option>カブトムシ</option><option>幼虫</option><option>用品</option></select></label>
