@@ -280,18 +280,24 @@ export default function MyPage() {
           <div className="profile-line"><span>メールアドレス</span><b>{email}</b></div>
           <div className="actions"><Link className="button gold" href="/listings/new">商品を出品する</Link><button className="button outline" onClick={signOut} disabled={busy}>{busy ? "処理中..." : "ログアウト"}</button></div>
         </section>
-        <section className="inbox-section">
-          <div className="section-heading"><div><p className="eyebrow">PLATFORM FEES</p><h2>未払いの運営手数料</h2></div><span className="muted">{dueFees.length} 件</span></div>
-          {dueFees.length === 0 ? <p className="muted">未払いの運営手数料はありません。</p> : <>
-            <div className="auth-card">
-              <p className="eyebrow">PAYMENT REQUIRED</p>
-              <h2>未払い合計：¥{dueFees.reduce((sum, fee) => sum + fee.fee_amount, 0).toLocaleString("ja-JP")}</h2>
-              <p className="form-hint">売買は商品価格の3％、現金差額のある交換は差額の3％です。送料は含みません。支払先・送金方法は運営からの案内をご確認ください。入金確認前は新しい出品申請・交換申請が制限されます。</p>
+        <section className="inbox-section" aria-labelledby="platform-fees-heading">
+          <div className="section-heading"><div><p className="eyebrow">PLATFORM FEES</p><h2 id="platform-fees-heading">運営手数料のお支払い</h2></div><span className="muted">{dueFees.length} 件</span></div>
+          {dueFees.length === 0 ? <p className="muted">未精算の運営手数料はありません。</p> : <>
+            <div className="auth-card" role="alert" aria-live="polite">
+              <p className="eyebrow">IMPORTANT · PAYMENT REQUIRED</p>
+              <h2>未精算の手数料があります</h2>
+              <h2>お支払い合計：¥{dueFees.reduce((sum, fee) => sum + fee.fee_amount, 0).toLocaleString("ja-JP")}</h2>
+              <p><strong>このまま未精算の状態が続くと、新しい出品申請と交換申請は利用できません。</strong></p>
+              <p className="form-hint">クワカブSBの利用ルールに基づき、売買成立時は商品価格の3％、現金差額のある交換は差額の3％を運営手数料としてご負担いただきます。送料は計算対象外です。</p>
+              <p className="form-hint">未精算の手数料が残っている間は、システムが新しい出品申請・交換申請を受け付けません。運営が実際の入金を確認し、台帳を精算済みに更新した後に制限が解除されます。</p>
+              <p className="form-hint"><strong>お早めに精算手続きをお願いします。</strong>送金先や方法が分からない場合、または金額に心当たりがない場合は、送金せず運営に確認してください。運営から案内されていない宛先へ送金しないでください。</p>
+              <p className="form-hint">現在、アプリ内の自動決済・自動引落しはありません。送金しただけでは自動で支払済みにならず、運営による入金確認が必要です。</p>
             </div>
             <div className="inquiry-list">{dueFees.map(fee => <article className="inquiry-card" key={fee.id}>
-              <div className="inquiry-meta"><b>{fee.fee_kind === "sale" ? "売買成立手数料" : "交換差額手数料"}</b><span className="muted">{new Date(fee.created_at).toLocaleDateString("ja-JP")}</span></div>
-              <p>計算対象：¥{fee.base_amount.toLocaleString("ja-JP")} ／ 未払い：<b>¥{fee.fee_amount.toLocaleString("ja-JP")}</b></p>
-              {fee.order_id && <Link className="button outline" href={"/orders/" + fee.order_id}>注文詳細</Link>}
+              <div className="inquiry-meta"><b>{fee.fee_kind === "sale" ? "売買成立手数料" : "交換差額手数料"}</b><span className="muted">発生日：{new Date(fee.created_at).toLocaleDateString("ja-JP")}</span></div>
+              <p>計算対象：¥{fee.base_amount.toLocaleString("ja-JP")} ／ 手数料率：3％</p>
+              <p>未精算額：<strong>¥{fee.fee_amount.toLocaleString("ja-JP")}</strong></p>
+              {fee.order_id && <Link className="button outline" href={"/orders/" + fee.order_id}>注文詳細を確認</Link>}
               <small className="muted">記録ID：{fee.id}</small>
             </article>)}</div>
           </>}
