@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { createClient } from "../../../client";
 
@@ -10,16 +10,16 @@ export default function NewListingPage() {
   const [listingType,setListingType]=useState<"sale"|"trade"|"both">("sale");
   const [tradeWant,setTradeWant]=useState(""); const [allowCashDifference,setAllowCashDifference]=useState(false);
   const [species,setSpecies]=useState(""); const [price,setPrice]=useState("");
-  const [description,setDescription]=useState(""); const [photo,setPhoto]=useState<File|null>(null);
+  const [description,setDescription]=useState(""); const [photo,setPhoto]=useState<File|null>(null);\n  const [photoPreview,setPhotoPreview]=useState("");
   const [busy,setBusy]=useState(false); const [message,setMessage]=useState("");
 
-  async function submit(e:FormEvent<HTMLFormElement>) {
+  useEffect(() => {\n    if (!photo) { setPhotoPreview(""); return; }\n    const url = URL.createObjectURL(photo);\n    setPhotoPreview(url);\n    return () => URL.revokeObjectURL(url);\n  }, [photo]);\n\n  async function submit(e:FormEvent<HTMLFormElement>) {
     e.preventDefault(); setBusy(true); setMessage("");
     try {
       if (!photo) throw new Error("商品写真を1枚以上選択してください。");
       if (listingType !== "sale" && tradeWant.trim().length < 5) throw new Error("交換希望条件を5文字以上で入力してください。");
       if (listingType !== "trade" && (!price || Number(price) < 1)) throw new Error("販売価格を入力してください。");
-      if (!photo.type.startsWith("image/")) throw new Error("写真ファイルを選択してください。");
+      if (!["image/jpeg","image/png","image/webp"].includes(photo.type)) throw new Error("写真はJPEG・PNG・WebP形式にしてください。");
       if (photo.size > 5*1024*1024) throw new Error("写真は5MB以下にしてください。");
       const supabase=createClient();
       const {data:{user},error:authError}=await supabase.auth.getUser();
@@ -30,9 +30,9 @@ export default function NewListingPage() {
       const {error:uploadError}=await supabase.storage.from("listing-photos").upload(path,photo,{upsert:false,contentType:photo.type});
       if(uploadError) throw uploadError;
       const {data:{publicUrl}}=supabase.storage.from("listing-photos").getPublicUrl(path);
-      const {error:insertError}=await supabase.from("listings").insert({
+      const {data:createdListing,error:insertError}=await supabase.from("listings").insert({
         seller_id:user.id,title:title.trim(),category,species:species.trim()||null,
-        price:listingType === "trade" ? null : Number(price),description:description.trim(),photo_url:publicUrl,status:"pending_review",
+        price:listingType === "trade" ? null : Number(price),description:description.trim(),photo_url:publicUrl,
         listing_type:listingType,trade_want:listingType === "sale" ? null : tradeWant.trim(),allow_cash_difference:listingType !== "sale" && allowCashDifference
       });
       if(insertError) throw insertError;
@@ -46,7 +46,7 @@ export default function NewListingPage() {
 
   return <main className="shell page-shell">
     <header className="topbar"><Link className="brand" href="/"><span className="mark">K</span><span>KUWAKABU <b>SB</b></span></Link><nav><Link href="/listings">商品一覧</Link></nav></header>
-    <section className="page-heading"><p className="eyebrow">SELL ON KUWAKABU SB</p><h1>商品を出品する</h1><p className="muted">写真を必ず登録してください。申請後、確認を経て掲載されます。</p></section>
+    <section className="page-heading"><p className="eyebrow">SELL ON KUWAKABU SB</p><h1>商品を出品する</h1><p className="muted">写真を1枚登録してください。問題がなければ自動で公開され、確認が必要な場合のみ管理者が審査します。</p></section>
     <form className="listing-form" onSubmit={submit}>
       <label>商品名<input required maxLength={100} value={title} onChange={e=>setTitle(e.target.value)} placeholder="例：スマトラオオヒラタ 成虫ペア"/></label>
       <label>カテゴリ<select value={category} onChange={e=>setCategory(e.target.value)}><option>クワガタ</option><option>カブトムシ</option><option>幼虫</option><option>用品</option></select></label>
@@ -55,7 +55,7 @@ export default function NewListingPage() {
       {listingType !== "trade" && <label>販売価格（円）<input required type="number" min="1" max="99999999" step="1" value={price} onChange={e=>setPrice(e.target.value)} placeholder="例：5000"/></label>}
       {listingType !== "sale" && <><label>交換希望条件<textarea required minLength={5} maxLength={1000} rows={4} value={tradeWant} onChange={e=>setTradeWant(e.target.value)} placeholder="例：スマトラオオヒラタ大型血統の成虫、サイズ90mm以上を希望"/></label><label className="checkbox-label"><input type="checkbox" checked={allowCashDifference} onChange={e=>setAllowCashDifference(e.target.checked)}/> 差額の現金調整も相談可能</label></>}
       <label>商品説明<textarea required minLength={10} maxLength={3000} rows={6} value={description} onChange={e=>setDescription(e.target.value)} placeholder="サイズ、羽化日、状態、発送方法などを記入してください。"/></label>
-      <label>商品写真（必須・5MB以下）<input id="listing-photo" required type="file" accept="image/*" onChange={e=>setPhoto(e.target.files?.[0]??null)}/></label>
+      <div className="photo-upload"><span className="photo-upload-title">商品写真 <span>必須・1枚・5MB以下</span></span><label className="photo-picker" htmlFor="listing-photo">{photoPreview ? <img className="photo-preview" src={photoPreview} alt="選択した商品写真のプレビュー"/> : <span className="photo-placeholder"><b>＋</b><strong>写真を選択</strong><small>JPEG・PNG・WebP / 最大5MB</small></span>}<input id="listing-photo" required type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setPhoto(e.target.files?.[0]??null)}/></label>{photo && <div className="photo-file-row"><span>{photo.name}</span><button type="button" className="text-button" onClick={()=>{setPhoto(null);const input=document.getElementById("listing-photo") as HTMLInputElement|null;if(input)input.value="";}}>写真を選び直す</button></div>}</div>
       <p className="form-hint">生体の販売・譲渡に関する法令、輸入規制、飼育・発送条件を確認し、適法な商品だけを出品してください。</p>
       <button className="button gold full" disabled={busy}>{busy?"送信中...":"出品申請する"}</button>
       {message && <p className="notice" role="status">{message}</p>}
