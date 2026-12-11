@@ -64,11 +64,12 @@ Supabase Dashboard → Authentication → URL Configuration
 
 テストデータは本番取引と明確に区別する。既存データを無断削除しない。
 
-### 3. 決済と3%手数料
+### 3. 決済と将来の手数料
 
 - PayPayは画面・注文API・Supabase RPCで拒否され、PayPay指定の注文記録は作成されない。PayPay決済・送金・入金通知・売上分配は未接続。運営手数料の支払い報告・管理者照合UIは実装済みだが、送金先・支払方法は未設定で、アプリから支払うことはできない。PayPay公式ヘルプは、個人向けPayPayの送金機能で商品代金を受領する行為を加盟店規約違反としているため、個人アカウントを手数料受取先に使わない。商用利用が承認された加盟店/オンライン決済契約等が必要。
 - 代金引換は配送会社API未接続。配送会社の集金確認を管理者が手動で記録するだけ。
-- 2026-12-11追加修正：出品者がマイページ/APIから直接「売却済み」にして注文・3%手数料台帳を回避できる経路をUIとDBトリガーの両方で遮断。出品者による `approved` → `sold` の直接変更を拒否し、注文完了処理が出品を売却済みに更新すると同時に3%台帳を記録する。通報投稿RLSも強化し、本人による自分の出品通報・最初からresolved/dismissed状態の通報作成をDBで拒否する。管理者は通報から理由を残して掲載中商品を非公開にできる専用RPC/UIを追加し、RPCはadminロールのみ実行可能（anon権限なし）。取引完了と台帳記録は同一DBトランザクション内で失敗時にロールバックされる。マイページの同意状態は terms_acceptances の記録を読み込むよう修正済み。これらの修正後E2Eテストは未実施。\n- 手数料台帳は未収額の記録であり、請求・回収・自動徴収を保証しない。利用者の支払い報告は送金証明ではなく、運営者が実入金を確認する必要がある。現状、PayPayでの手数料受取先・請求リンク・決済API・Webhook・自動分配・エスクローは未設定。
+- 2026-12-11追加修正：出品者がマイページ/APIから直接「売却済み」にして注文・将来の手数料台帳を回避できる経路をUIとDBトリガーの両方で遮断。出品者による `approved` → `sold` の直接変更を拒否し、注文完了処理が出品を売却済みに更新すると手数料停止中は0円を記録し、再開後の対象取引では所定率の台帳を記録する。通報投稿RLSも強化し、本人による自分の出品通報・最初からresolved/dismissed状態の通報作成をDBで拒否する。管理者は通報から理由を残して掲載中商品を非公開にできる専用RPC/UIを追加し、RPCはadminロールのみ実行可能（anon権限なし）。取引完了と台帳記録は同一DBトランザクション内で失敗時にロールバックされる。マイページの同意状態は terms_acceptances の記録を読み込むよう修正済み。これらの修正後E2Eテストは未実施。
+- 手数料台帳は未収額の記録であり、請求・回収・自動徴収を保証しない。利用者の支払い報告は送金証明ではなく、運営者が実入金を確認する必要がある。現状、PayPayでの手数料受取先・請求リンク・決済API・Webhook・自動分配・エスクローは未設定。
 - マーケットプレイス利用可否、加盟店契約、本人確認、未成年者の契約資格、売上金受取・分配、返金・紛争対応を決済事業者に確認する。PayPay公式ヘルプでは個人アカウントの送金で商品代金を受領することは禁止されている。
 - 送金先、加盟店契約、APIキー、Webhook秘密鍵は未提供。推測で設定しない。実決済テストは必要な契約資格・本人確認・保護者等の同意を整えた後に行う。
 - 実決済未接続の状態で「支払済み」「売上分配済み」と表示しない。
@@ -106,7 +107,15 @@ Supabase Dashboard → Authentication → URL Configuration
 - Supabase・漏洩パスワード保護：https://supabase.com/docs/guides/auth/password-security
 - PayPay・個人アカウントで商品代金を受け取れない案内：https://paypay.ne.jp/help-merchant/b0861/
 - PayPay加盟店規約：https://about.paypay.ne.jp/terms/merchant/rule/store/20260601/
-- Netlify Free料金：https://www.netlify.com/pricing/\n- Netlify Web Apps FAQ（Next.js SSR・商用利用）：https://www.netlify.com/solutions/web-applications/\n- Cloudflare Workers Free limits：https://developers.cloudflare.com/workers/platform/limits/\n- Render Free service limitations：https://render.com/docs/free\n- Netlify Terms：https://www.netlify.com/legal/terms-of-use/\n- Netlify Privacy Policy：https://www.netlify.com/privacy/\n- Netlify Self-Serve Agreement：https://www.netlify.com/pdf/self-serve-subscription-agreement.pdf\n- 日本の成年年齢・未成年者の契約（法務省）：https://www.moj.go.jp/MINJI/minji07_00238.html\n- Vercel利用規約：https://vercel.com/legal/terms
+- Netlify Free料金：https://www.netlify.com/pricing/
+- Netlify Web Apps FAQ（Next.js SSR・商用利用）：https://www.netlify.com/solutions/web-applications/
+- Cloudflare Workers Free limits：https://developers.cloudflare.com/workers/platform/limits/
+- Render Free service limitations：https://render.com/docs/free
+- Netlify Terms：https://www.netlify.com/legal/terms-of-use/
+- Netlify Privacy Policy：https://www.netlify.com/privacy/
+- Netlify Self-Serve Agreement：https://www.netlify.com/pdf/self-serve-subscription-agreement.pdf
+- 日本の成年年齢・未成年者の契約（法務省）：https://www.moj.go.jp/MINJI/minji07_00238.html
+- Vercel利用規約：https://vercel.com/legal/terms
 - Vercel Hobbyプラン：https://vercel.com/docs/plans/hobby
 - Vercel商用利用ガイド：https://vercel.com/docs/limits/fair-use-guidelines#commercial-usage
 
