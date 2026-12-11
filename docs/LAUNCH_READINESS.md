@@ -8,16 +8,16 @@
 
 ## 現在の確認済み状態
 
-- GitHub `main` にはPayPay DBガード・Netlify移行設定・README/公開前チェックリストの修正を反映済み。最新のアプリ実行コードの本番反映確認と、最新コミットのCI結果は別項目として追跡する。DB migration `20261210233250_block_unintegrated_paypay_order_rpc.sql` は本番Supabaseへ適用し、Git管理済み。GitHub Actions CI run #344（DBガードmigration）・#345（説明更新）はどちらも成功。両runでnpm audit・TypeScript lint・Next.js buildが成功。
+- GitHub `main` にはPayPay DBガード・Netlify移行設定・README/公開前チェックリストの修正を反映済み。最新のアプリ実行コードの本番反映確認と、最新コミットのCI結果は別項目として追跡する。DB migration `20261210233250_block_unintegrated_paypay_order_rpc.sql` と `20261211003709_prevent_seller_manual_sale_status_bypass.sql` は本番Supabaseへ適用し、Git管理済み。後者では出品者がDB/APIを直接呼んで `approved` から `sold` へ変更する抜け道をDBトリガーで拒否し、注文完了処理だけが売却済みへ進めるようにした。
 - Supabase本番DBへ手数料支払い報告RPC、規約同意監査テーブル/認証トリガー、既存会員向け同意RPC、手数料支払者の規約同意チェックを適用済み。新規登録トリガーは `AFTER INSERT` で規約バージョンがない登録を拒否する。既存会員はマイページから現行規約を確認して同意でき、売買の出品者・差額交換の支払者が同意していない場合は手数料対象取引の完了をDBで拒否する。
-- 過去のVercel Productionビルドには `app/admin/fees/page.tsx` と `app/mypage/page.tsx` のTSX構文エラーによる失敗があったが、後続修正で解消。2026-12-11時点で確認できる最新のVercel Productionデプロイは `dpl_6Ceq3MHT7z9LLwJaV9wssdUmL6he`、状態 `READY`、コミット `7c4818f73b0341b882a4cdf3f61a3adb48f20afb`（プライバシーポリシードラフト追加）。GitHub `main` の最新アプリコードコミットは `bbe863fdb16a2f9e2cd67f8e14fdfbed6ac38e52`（手数料が自動差引ではなく別途精算であることを購入画面に明記）。この後続アプリ修正はVercel Productionに未反映であり、Netlify移行も未実施。
+- 過去のVercel Productionビルドには `app/admin/fees/page.tsx` と `app/mypage/page.tsx` のTSX構文エラーによる失敗があったが、後続修正で解消。2026-12-11時点で確認できる最新のVercel Productionデプロイは `dpl_6Ceq3MHT7z9LLwJaV9wssdUmL6he`、状態 `READY`、コミット `7c4818f73b0341b882a4cdf3f61a3adb48f20afb`（プライバシーポリシードラフト追加）。GitHub `main` の最新アプリコードコミットは `bbe863fdb16a2f9e2cd67f8e14fdfbed6ac38e52`（手数料が自動差引ではなく別途精算であることを購入画面に明記）。最新DBガードmigrationは本番Supabaseへ適用済みだが、Vercel Productionの最新アプリコミット反映は未確認であり、Netlify移行も未実施。
 - Vercel Production alias `https://kuwakabu-sb.vercel.app` が割り当て済み。
 - 本番HTTPスモークテスト：トップ、商品一覧、出品作成、交換広場、マイページ、管理画面、認証コールバック、パスワード再設定の各GETでHTTP 200を確認。これは画面の配信確認であり、ログイン後の操作やフォーム送信のE2E成功を意味しない。
 - ログイン・新規登録はトップページ上のモーダル。独立した `/login` や `/signup` ページは存在せず、これらのURLが404になるのは現状のルーティングどおり。
 - Supabaseプロジェクトは `ACTIVE_HEALTHY`。公開スキーマ14テーブルすべてでRLSが有効（14/14）。
 - Supabase Security Advisorの重大（critical）警告は0件。Security Definer関数17件を点検し、`anon` にEXECUTE権限がある関数は0件、`search_path`固定がない関数も0件。14件の認証済みRPCは内部で利用者・管理者権限を検証する設計のため、Security Advisorの「authenticatedから実行可能」警告は残る。これは一律に公開実行権を付けた状態ではなく、関数ごとの認可確認が必要な警告として追跡する。
 - Supabaseの漏洩パスワード保護はFreeプランでは有効化できず、Pro以上の機能。プラン変更は無断で行わない。Freeのままではこの警告が残るため、最低パスワード長・文字要件をAuth設定で強化する操作が別途必要。
-- Supabase本番のmigration履歴とGitHub `main` の `supabase/migrations` を突合し、76件すべてがバージョン・名前とも一致（DBのみ/Repoのみの差分0件）。以前のタイムスタンプずれと重複候補ファイルを修正し、Auth規約同意トリガーの初回作成（BEFORE）と後続修正（AFTER）を別migrationとして正しく復元。
+- Supabase本番のmigration履歴とGitHub `main` の `supabase/migrations` を突合し、77件すべてがバージョン・名前とも一致（DBのみ/Repoのみの差分0件）。以前のタイムスタンプずれと重複候補ファイルを修正し、Auth規約同意トリガーの初回作成（BEFORE）と後続修正（AFTER）を別migrationとして正しく復元。
 - 公開スキーマのSECURITY DEFINER関数17件はすべて空の固定search_pathを使用。anon実行可能関数は0件。authenticated実行可能14件は、当事者・管理者の権限チェックを伴う操作、または公開中商品の交換希望数集計などの読み取りRPC。Security Advisorの14件の警告はSECURITY DEFINER関数がauthenticatedから呼び出せることを検出したもので、個別に権限と認証チェックを確認済み。必要なRPC権限を一括剥奪すると注文・交換機能が壊れるため変更していない。
 - Security Advisorの未解決警告：漏洩パスワード保護が無効（1件）。未使用インデックスの情報レベル指摘もあるが、利用実績が少ない段階で削除しない。
 - 直近30分の現行Productionデプロイのerror/fatalログ検索ではログなし。過去7日間の集計には旧デプロイで動的ルート名衝突が7回記録されている（最後の発生は現行デプロイより前）。現行デプロイのビルドは成功しているが、実ユーザー操作によるE2E検証は未完了。
@@ -27,7 +27,7 @@
 - 利用規約 `/terms` に売買3%、差額交換3%、差額なし交換0円、送料除外、手動精算、未払い制限を明記。新規登録時の同意バージョンをDBに記録するトリガーを追加し、最新バージョンを送らない新規登録は拒否する。既存会員向けの同意RPCとマイページUIも実装済み。ただし現在の本番DBでは既存会員の同意記録が0件のため、当該会員がマイページで規約を確認して同意する操作は未完了。
 - 実際の3%回収は未完成：PayPay決済/API・Webhook・売上分配・エスクロー・銀行振込連携・支払先登録は未実装。PayPay個人送金で代替してはならない。着払いも配送会社API未接続。手数料台帳は債務記録であり、送金の実行や回収を保証しない。個人間送金の宛先を推測して設定してはならない。
 - 2026-12-11 PayPay準備：購入画面・注文APIに加え、Supabaseの `create_marketplace_order` RPCでも着払い以外を拒否するDBガードを追加。認証ロールからPayPayを直接RPC指定するテストが拒否されることを確認。migration `20261210233250_block_unintegrated_paypay_order_rpc.sql` を本番適用・Git管理し、`docs/PAYPAY_INTEGRATION.md` に記録。実決済コード・APIキー・加盟店契約は未導入。
-- GitHub Actions CI run #332・#333・#337・#344・#345・#346・#347・#348・#369に加え、CI権限・重複実行制御を追加したコミット `ca59b59882a158dacedb25c0f2a1ca22602c8e2c` のrun #373が成功。#373ではnpm install、migrationファイル名チェック、npm audit、TypeScript lint、Next.js production buildが成功。#373の後に購入画面の手数料表示を誤解のない表現へ修正したアプリコードコミットが入っており、その後のCI結果は未確認。#348で追加したブラウザセキュリティヘッダー設定はCI合格済みだが、本番デプロイは未反映。2026-12-11のVercel APIデプロイ試行は `402 payment_required`（Hobbyの日次APIデプロイ上限100件超過、24時間後に再試行可能）で拒否された。プラン変更・追加費用は発生させていない。
+- GitHub Actions CI run #332・#333・#337・#344・#345・#346・#347・#348・#369・#373に加え、購入画面の手数料表示修正後のrun #376が成功（npm install、migrationファイル名チェック、npm audit、TypeScript lint、Next.js production build）。最新DBガードmigrationのrun #377は現在ビルド確認中。#348で追加したブラウザセキュリティヘッダー設定はCI合格済みだが、本番デプロイは未反映。2026-12-11のVercel APIデプロイ試行は `402 payment_required`（Hobbyの日次APIデプロイ上限100件超過、24時間後に再試行可能）で拒否された。プラン変更・追加費用は発生させていない。
 
 ## 公開前に必ず人が実施すること
 
@@ -68,7 +68,7 @@ Supabase Dashboard → Authentication → URL Configuration
 
 - PayPayは画面・注文API・Supabase RPCで拒否され、PayPay指定の注文記録は作成されない。PayPay決済・送金・入金通知・売上分配は未接続。運営手数料の支払い報告・管理者照合UIは実装済みだが、送金先・支払方法は未設定で、アプリから支払うことはできない。PayPay公式ヘルプは、個人向けPayPayの送金機能で商品代金を受領する行為を加盟店規約違反としているため、個人アカウントを手数料受取先に使わない。商用利用が承認された加盟店/オンライン決済契約等が必要。
 - 着払いは配送会社API未接続。配送会社の集金確認を管理者が手動で記録するだけ。
-- 2026-12-11追加修正：出品者がマイページから直接「売却済み」にして注文・3%手数料台帳を回避できる経路を削除。DBの出品更新RLSでも売却済みへの直接変更を禁止し、注文完了後のAFTERトリガーが出品を売却済みに更新すると同時に3%台帳を記録する。取引完了と台帳記録は同一DBトランザクション内で失敗時にロールバックされる。マイページの同意状態は terms_acceptances の記録を読み込むよう修正済み。これらの修正後E2Eテストは未実施。\n- 手数料台帳は未収額の記録であり、請求・回収・自動徴収を保証しない。利用者の支払い報告は送金証明ではなく、運営者が実入金を確認する必要がある。現状、PayPayでの手数料受取先・請求リンク・決済API・Webhook・自動分配・エスクローは未設定。
+- 2026-12-11追加修正：出品者がマイページ/APIから直接「売却済み」にして注文・3%手数料台帳を回避できる経路をUIとDBトリガーの両方で遮断。出品者による `approved` → `sold` の直接変更を拒否し、注文完了処理が出品を売却済みに更新すると同時に3%台帳を記録する。取引完了と台帳記録は同一DBトランザクション内で失敗時にロールバックされる。マイページの同意状態は terms_acceptances の記録を読み込むよう修正済み。これらの修正後E2Eテストは未実施。\n- 手数料台帳は未収額の記録であり、請求・回収・自動徴収を保証しない。利用者の支払い報告は送金証明ではなく、運営者が実入金を確認する必要がある。現状、PayPayでの手数料受取先・請求リンク・決済API・Webhook・自動分配・エスクローは未設定。
 - マーケットプレイス利用可否、加盟店契約、本人確認、未成年者の契約資格、売上金受取・分配、返金・紛争対応を決済事業者に確認する。PayPay公式ヘルプでは個人アカウントの送金で商品代金を受領することは禁止されている。
 - 送金先、加盟店契約、APIキー、Webhook秘密鍵は未提供。推測で設定しない。実決済テストは必要な契約資格・本人確認・保護者等の同意を整えた後に行う。
 - 実決済未接続の状態で「支払済み」「売上分配済み」と表示しない。
