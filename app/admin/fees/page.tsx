@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../../client";
 
+type FeePaymentRequest = { id: string; fee_id: string; payer_id: string; payer_email: string | null; payer_nickname: string; message: string; admin_reply: string | null; status: "open" | "replied" | "closed"; created_at: string; replied_at: string | null };
 type Fee = {
   id: string;
   order_id: string | null;
@@ -30,6 +31,8 @@ const statusLabels: Record<string, string> = { due: "未収", paid: "支払済�
 export default function AdminFeesPage() {
   const router = useRouter();
   const [fees, setFees] = useState<Fee[]>([]);
+  const [paymentRequests, setPaymentRequests] = useState<FeePaymentRequest[]>([]);
+  const [requestReplies, setRequestReplies] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -46,9 +49,21 @@ export default function AdminFeesPage() {
       setError("このページを利用する権限がありません。");
       return;
     }
-    const { data, error: queryError } = await supabase.rpc("admin_list_platform_fee_ledger");
+    const [{ data, error: queryError }, { data: requestData, error: requestError }] = await Promise.all([
+      supabase.rpc("admin_list_platform_fee_ledger"),
+      supabase.from("platform_fee_payment_requests")
+        .select("id,fee_id,payer_id,message,admin_reply,status,created_at,replied_at")
+        .order("created_at", { ascending: false }),
+    ]);
     if (queryError) throw queryError;
+    if (requestError) throw requestError;
     setFees((data ?? []) as Fee[]);
+    const feeRows = (data ?? []) as Fee[];
+    const requestRows = (requestData ?? []) as Omit<FeePaymentRequest,"payer_email"|"payer_nickname">[];
+    setPaymentRequests(requestRows.map(request => {
+      const fee = feeRows.find(item => item.id === request.fee_id);
+      return { ...request, payer_email: fee?.payer_email ?? null, payer_nickname: fee?.payer_nickname ?? "会員" };
+    }));
   }, [router]);
 
   useEffect(() => {
@@ -65,6 +80,25 @@ export default function AdminFeesPage() {
     void load();
     return () => { active = false; };
   }, [loadFees]);
+
+  async function replyToPaymentRequest(requestId: string) {
+    const reply = (requestReplies[requestId] ?? "").trim();
+    if (reply.length < 1 || reply.length > 2000) {
+      setError("返信は1〜2000文字で入力してください。");
+      return;
+    }
+    setProcessing(requestId); setError(""); setNotice("");
+    try {
+      const { error: rpcError } = await createClient().rpc("admin_reply_fee_payment_request", {
+        p_request_id: requestId, p_reply: reply, p_status: "replied",
+      });
+      if (rpcError) throw rpcError;
+      await loadFees();
+      setRequestReplies(current => ({ ...current, [requestId]: "" }));
+      setNotice("支払い案内を返信しました。");
+    } catch (e) { setError(e instanceof Error ? e.message : "返信できませんでした。"); }
+    finally { setProcessing(null); }
+  }
 
   async function settle(feeId: string, status: "paid" | "waived") {
     setError("");
@@ -129,6 +163,24 @@ export default function AdminFeesPage() {
         <div className="profile-line"><span>売買手数料</span><b>¥{saleTotal.toLocaleString("ja-JP")}</b></div>
         <div className="profile-line"><span>交換差額手数料</span><b>¥{exchangeTotal.toLocaleString("ja-JP")}</b></div>
         <p className="form-hint">入金を実際に確認した後でのみ「支払済みにする」を押してください。アプリは銀行・PayPayの入金を自動照合しません。</p>
+      </section>
+      <section className="inbox-section">
+        <div className="section-heading"><div><p className="eyebrow">PAYMENT GUIDANCE</p><h2>支払い方法の問い合わせ</h2></div><span className="muted">{paymentRequests.filter(item => item.status === "open").length} 件返信待ち</span></div>
+        {paymentRequests.length === 0 ? <p className="muted">支払い方法の問い合わせはありません。</p> : <div className="inquiry-list">{paymentRequests.map(request => {
+          const fee = fees.find(item => item.id === request.fee_id);
+          return <article className="inquiry-card" key={request.id}>
+            <div className="inquiry-meta"><b>{request.payer_nickname} さん</b><span className="muted">{new Date(request.created_at).toLocaleString("ja-JP")}</span></div>
+            <p>手数料：<strong>¥{fee?.fee_amount?.toLocaleString("ja-JP") ?? "確認中"}</strong> ／ 状態：{request.status === "open" ? "返信待ち" : request.status === "replied" ? "返信済み" : "完了"}</p>
+            <p>{request.message}</p>
+            {request.admin_reply && <p className="form-hint">現在の案内：{request.admin_reply}</p>}
+            {request.status !== "closed" && <div className="auth-card">
+              <label htmlFor={"fee-request-reply-" + request.id}>支払い方法・支払先の案内</label>
+              <textarea id={"fee-request-reply-" + request.id} value={requestReplies[request.id] ?? ""} onChange={event => setRequestReplies(current => ({ ...current, [request.id]: event.target.value }))} maxLength={2000} rows={4} placeholder="正式に利用可能な支払い方法だけを案内してください。" />
+              <button className="button gold" disabled={processing !== null || (requestReplies[request.id] ?? "").trim().length < 1} onClick={() => void replyToPaymentRequest(request.id)}>{processing === request.id ? "送信中..." : "案内を返信する"}</button>
+            </div>}
+            <p className="muted">問い合わせID：{request.id} ／ 会員ID：{request.payer_id}</p>
+          </article>;
+        })}</div>}
       </section>
       <section className="inbox-section">
         <div className="section-heading"><div><p className="eyebrow">FEE LEDGER</p><h2>手数料記録</h2></div><span className="muted">{loading ? "読み込み中..." : fees.length + " 件"}</span></div>
