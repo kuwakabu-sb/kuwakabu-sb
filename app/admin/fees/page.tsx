@@ -10,6 +10,8 @@ type Fee = {
   order_id: string | null;
   exchange_request_id: string | null;
   payer_id: string;
+  payer_email: string | null;
+  payer_nickname: string;
   fee_kind: "sale" | "exchange_difference";
   base_amount: number;
   rate_basis_points: number;
@@ -44,9 +46,7 @@ export default function AdminFeesPage() {
       setError("このページを利用する権限がありません。");
       return;
     }
-    const { data, error: queryError } = await supabase.from("platform_fee_ledger")
-      .select("id,order_id,exchange_request_id,payer_id,fee_kind,base_amount,rate_basis_points,fee_amount,status,created_at,settled_at,settlement_reference,settlement_note,payment_reported_at,payment_report_reference")
-      .order("created_at", { ascending: false });
+    const { data, error: queryError } = await supabase.rpc("admin_list_platform_fee_ledger");
     if (queryError) throw queryError;
     setFees((data ?? []) as Fee[]);
   }, [router]);
@@ -148,7 +148,8 @@ export default function AdminFeesPage() {
               <input id={"fee-note-" + fee.id} value={notes[fee.id] ?? ""} onChange={event => setNotes(current => ({ ...current, [fee.id]: event.target.value }))} maxLength={500} placeholder="免除理由を入力" />
               <button className="button outline" disabled={processing !== null} onClick={() => void settle(fee.id, "waived")}>免除として記録</button>
             </div> : <p className="form-hint">{fee.status === "paid" ? "確認記録：" + (fee.settlement_reference ?? "記録なし") : "免除理由：" + (fee.settlement_note ?? "記録なし")}{fee.settled_at ? " ／ 処理日時：" + new Date(fee.settled_at).toLocaleString("ja-JP") : ""}</p>}
-            <p className="muted">支払者ID：{fee.payer_id} ／ 記録ID：{fee.id}</p>
+            <p>支払者：<b>{fee.payer_nickname}</b> ／ メール：{fee.payer_email ?? "未登録"}</p>
+            <p className="muted">会員ID：{fee.payer_id} ／ 記録ID：{fee.id}</p>
           </article>)}</div>}
       </section>
     </>}
