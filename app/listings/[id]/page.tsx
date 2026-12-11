@@ -9,7 +9,7 @@ import { createClient } from "../../../client";
 type Listing = {
   id: string; seller_id: string; title: string; category: string; species: string | null;
   price: number | null; description: string; photo_url: string; photo_urls?: string[] | null; created_at: string;
-  listing_type: "sale" | "trade" | "both"; trade_want: string | null; allow_cash_difference: boolean; payment_methods?: string[] | null; shipping_methods?: string[] | null;
+  listing_type: "sale" | "trade" | "both"; trade_want: string | null; allow_cash_difference: boolean; payment_methods?: string[] | null; shipping_methods?: string[] | null; dead_on_arrival_policy?: "not_specified" | "guarantee" | "no_guarantee"; dead_on_arrival_details?: string | null;
 };
 
 export default function ListingDetailPage() {
@@ -43,7 +43,7 @@ export default function ListingDetailPage() {
         const supabase = createClient();
         const [{ data, error }, { data: { user } }] = await Promise.all([
           supabase.from("listings")
-            .select("id,seller_id,title,category,species,price,description,photo_url,photo_urls,created_at,listing_type,trade_want,allow_cash_difference,payment_methods,shipping_methods")
+            .select("id,seller_id,title,category,species,price,description,photo_url,photo_urls,created_at,listing_type,trade_want,allow_cash_difference,payment_methods,shipping_methods,dead_on_arrival_policy,dead_on_arrival_details")
             .eq("id", params.id).eq("status", "approved").single(),
           supabase.auth.getUser(),
         ]);
@@ -199,6 +199,7 @@ export default function ListingDetailPage() {
                 </form>)}{exchangeMessage && <p className="notice" role="status">{exchangeMessage}</p>}
             </section>}
                         <section className="inquiry-panel"><h2>発送方法</h2><p className="muted">出品者が選択した対応可能な発送方法です。生体の種類や配送会社の規約によって利用できない場合があるため、送料・発送日・梱包方法を取引成立前に確認してください。</p><div className="payment-method-options"><strong>出品者が選択した方法</strong>{(item.shipping_methods?.length ? item.shipping_methods : ["要相談"]).map(method=><span className="payment-method-chip" key={method}>{method}</span>)}</div></section>
+            {item.category !== "用品" && <section className="inquiry-panel"><h2>死着保証</h2><p><strong>{item.dead_on_arrival_policy === "guarantee" ? "死着保証あり" : item.dead_on_arrival_policy === "no_guarantee" ? "死着保証なし" : "保証条件の記載なし（購入前に必ず確認してください）"}</strong></p>{item.dead_on_arrival_details && <p className="detail-description">{item.dead_on_arrival_details}</p>}<p className="form-hint">保証条件・連絡期限・必要な証拠・返金等の対応を、購入前に出品者と確認してください。</p></section>}
             <h3>商品説明</h3>
             <p className="detail-description">{item.description}</p>
             {item.listing_type !== "trade" && item.price !== null && userId !== item.seller_id && <section className="inquiry-panel">
