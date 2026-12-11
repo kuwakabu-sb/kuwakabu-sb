@@ -7,6 +7,7 @@ import { createClient } from "../../../client";
 
 type AdminAlert = { id: string; listing_id: string | null; alert_type: string; message: string; status: "open" | "resolved"; created_at: string };
 type ListingReport = { id: string; listing_id: string; reason: string; details: string; status: "open" | "reviewing" | "resolved" | "dismissed"; created_at: string };
+type ReportedListing = { id: string; title: string; category: string; species: string | null; price: number | null; photo_url: string | null; photo_urls?: string[] | null; status: string };
 type ReviewItem = {
   id: string; title: string; category: string; species: string | null;
   price: number | null; description: string; photo_url: string; photo_urls?: string[] | null; created_at: string;
@@ -21,6 +22,7 @@ export default function AdminReviewPage() {
   const [message, setMessage] = useState("");
   const [alerts, setAlerts] = useState<AdminAlert[]>([]);
   const [reports, setReports] = useState<ListingReport[]>([]);
+  const [reportedListings, setReportedListings] = useState<Record<string, ReportedListing>>({});
   const [rejectReasons, setRejectReasons] = useState<Record<string, string>>({});
 
   async function load() {
@@ -45,7 +47,22 @@ export default function AdminReviewPage() {
       ]);
       if (alertError || reportError) setMessage("価格アラート・通報を表示するには supabase/features.sql を実行してください。");
       setAlerts((alertData ?? []) as AdminAlert[]);
-      setReports((reportData ?? []) as ListingReport[]);
+      const loadedReports = (reportData ?? []) as ListingReport[];
+      setReports(loadedReports);
+      // Load reported listings independently of the pending-review queue. A report
+      // may target an already-published or hidden listing, not just a pending one.
+      const reportedIds = [...new Set(loadedReports.map(report => report.listing_id))];
+      if (reportedIds.length > 0) {
+        const { data: listingData, error: listingError } = await supabase.from("listings")
+          .select("id,title,category,species,price,photo_url,photo_urls,status")
+          .in("id", reportedIds);
+        if (listingError) throw listingError;
+        const listingMap: Record<string, ReportedListing> = {};
+        for (const listing of (listingData ?? []) as ReportedListing[]) listingMap[listing.id] = listing;
+        setReportedListings(listingMap);
+      } else {
+        setReportedListings({});
+      }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "審査データを読み込めませんでした。");
     } finally { setLoading(false); }
@@ -130,7 +147,15 @@ export default function AdminReviewPage() {
       <section className="inbox-section">
         <div className="section-heading"><div><p className="eyebrow">USER REPORTS</p><h2>商品通報</h2></div><span className="muted">{reports.filter(r => r.status === "open").length} 件未対応</span></div>
         {reports.length === 0 ? <p className="muted">通報はありません。</p> :
-          <div className="inquiry-list">{reports.map(r => <article className="inquiry-card" key={r.id}><div className="inquiry-meta"><b>{r.reason}</b><span className="muted">{new Date(r.created_at).toLocaleString("ja-JP")}</span></div><p>{r.details}</p><Link href={`/listings/${r.listing_id}`}>対象商品を確認</Link><p className="muted">状態：{r.status}</p><div className="actions"><button className="button outline" onClick={() => updateReport(r.id,"reviewing")}>確認中</button><button className="button gold" onClick={() => updateReport(r.id,"resolved")}>対応完了</button><button className="button outline" onClick={() => updateReport(r.id,"dismissed")}>対象外</button>{r.status !== "resolved" && r.status !== "dismissed" && <button className="button outline" disabled={!!busyId} onClick={() => void unpublishReportedListing(r)}>対象商品を非公開にする</button>}</div></article>)}</div>}
+          <div className="inquiry-list">{reports.map(r => <article className="inquiry-card" key={r.id}><div className="inquiry-meta"><b>{r.reason}</b><span className="muted">{new Date(r.created_at).toLocaleString("ja-JP")}</span></div><p>{r.details}</p>
+            {reportedListings[r.listing_id] ? <div className="reported-listing">
+              <div className="review-photos">{(reportedListings[r.listing_id].photo_urls?.length ? reportedListings[r.listing_id].photo_urls : reportedListings[r.listing_id].photo_url ? [reportedListings[r.listing_id].photo_url] : []).map((url,index)=><img src={url!} alt={`${reportedListings[r.listing_id].title} 写真${index+1}`} key={url}/>)}</div>
+              <b>{reportedListings[r.listing_id].title}</b>
+              <p className="muted">{reportedListings[r.listing_id].category}{reportedListings[r.listing_id].species ? ` ・ ${reportedListings[r.listing_id].species}` : ""}{reportedListings[r.listing_id].price === null ? "" : ` ・ ¥${reportedListings[r.listing_id].price!.toLocaleString("ja-JP")}`}</p>
+              <p className="muted">商品状態：{reportedListings[r.listing_id].status}</p>
+              <Link href={`/listings/${r.listing_id}`}>商品ページを開く</Link>
+            </div> : <p className="muted">商品情報を取得できませんでした（削除済み、または閲覧権限を確認してください）。</p>}
+            <p className="muted">通報状態：{r.status}</p><div className="actions"><button className="button outline" onClick={() => updateReport(r.id,"reviewing")}>確認中</button><button className="button gold" onClick={() => updateReport(r.id,"resolved")}>対応完了</button><button className="button outline" onClick={() => updateReport(r.id,"dismissed")}>対象外</button>{r.status !== "resolved" && r.status !== "dismissed" && <button className="button outline" disabled={!!busyId} onClick={() => void unpublishReportedListing(r)}>対象商品を非公開にする</button>}</div></article>)}</div>}
       </section>
     </>}
     {loading ? <p className="muted">読み込み中...</p> : items.length === 0 ? <div className="empty-market"><h2>審査待ちの商品はありません</h2><p>新しい出品申請が届くとここに表示されます。</p></div> :
