@@ -189,8 +189,8 @@ export default function OrderDetailPage() {
           <p className="muted">注文番号：{order.id}</p>
           <div className="profile-line"><span>商品</span><b>{order.listing_title_snapshot}</b></div>
           <div className="profile-line"><span>商品価格</span><b>{"¥" + order.item_price.toLocaleString("ja-JP")}</b></div>
-          <div className="profile-line"><span>運営手数料（3％予定）</span><b>{"¥" + Math.round(order.item_price * 0.03).toLocaleString("ja-JP")}</b></div>
-          <div className="profile-line"><span>出品者受取予定額（送料別）</span><b>{"¥" + (order.item_price - Math.round(order.item_price * 0.03)).toLocaleString("ja-JP")}</b></div>
+          <div className="profile-line"><span>運営手数料（3％の計算参考額・別途精算）</span><b>{"¥" + Math.round(order.item_price * 0.03).toLocaleString("ja-JP")}</b></div>
+          <p className="form-hint">運営手数料は売上から自動で差し引かれません。取引完了後、出品者が別途精算し、運営が実際の入金を確認します。</p>
           <div className="profile-line"><span>送料</span><b>{order.shipping_amount > 0 ? "¥" + order.shipping_amount.toLocaleString("ja-JP") : "未確定"}</b></div>
           <div className="profile-line"><span>送料負担</span><b>{order.shipping_payer === "buyer" ? "購入者" : order.shipping_payer === "seller" ? "出品者" : "相談中"}</b></div>
           <div className="profile-line"><span>購入者の支払予定合計</span><b>{"¥" + (order.item_price + (order.shipping_payer === "buyer" ? order.shipping_amount : 0)).toLocaleString("ja-JP")}</b></div>
