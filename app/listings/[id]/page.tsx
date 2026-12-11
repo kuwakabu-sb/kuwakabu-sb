@@ -9,7 +9,7 @@ import { createClient } from "../../../client";
 type Listing = {
   id: string; seller_id: string; title: string; category: string; species: string | null;
   price: number | null; description: string; photo_url: string; photo_urls?: string[] | null; created_at: string;
-  listing_type: "sale" | "trade" | "both"; trade_want: string | null; allow_cash_difference: boolean;
+  listing_type: "sale" | "trade" | "both"; trade_want: string | null; allow_cash_difference: boolean; payment_methods?: string[] | null;
 };
 
 export default function ListingDetailPage() {
@@ -46,7 +46,7 @@ export default function ListingDetailPage() {
         const supabase = createClient();
         const [{ data, error }, { data: { user } }] = await Promise.all([
           supabase.from("listings")
-            .select("id,seller_id,title,category,species,price,description,photo_url,photo_urls,created_at,listing_type,trade_want,allow_cash_difference")
+            .select("id,seller_id,title,category,species,price,description,photo_url,photo_urls,created_at,listing_type,trade_want,allow_cash_difference,payment_methods")
             .eq("id", params.id).eq("status", "approved").single(),
           supabase.auth.getUser(),
         ]);
@@ -234,7 +234,7 @@ export default function ListingDetailPage() {
                 </select>
               </label>
               <p className="form-hint">商品価格：¥{item.price.toLocaleString("ja-JP")} ／ 運営手数料：0円（無料期間中）</p>
-              <p className="form-hint">PayPayは加盟店審査・決済API接続・入金確認が完了していないため現在利用できません。代金引換も配送会社の集金API未接続のため、注文申請だけでは支払いは発生しません。</p>
+              <p className="form-hint">クワカブSBは代金を預かったり決済したりしません。支払い条件に双方が合意してから取引を進めてください。</p>
               {!userId && <p className="form-hint">購入申請にはログインが必要です。</p>}
               <button className="button gold full" type="button" onClick={createOrder} disabled={purchaseBusy || !userId}>
                 {purchaseBusy ? "申請中..." : "購入を申請する"}
