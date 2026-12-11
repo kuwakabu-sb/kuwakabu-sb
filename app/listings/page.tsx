@@ -145,6 +145,7 @@ export default function ListingsPage() {
         <nav>
           <Link href="/">トップ</Link>
           <Link href="/exchange">交換広場</Link>
+          <Link href="/auctions">オークション</Link>
           <Link className="button gold" href="/listings/new">出品する</Link>
         </nav>
       </header>
