@@ -44,7 +44,7 @@ export default function NewRankingRecordPage() {
       <label>血統（任意）<input maxLength={120} value={bloodline} onChange={e=>setBloodline(e.target.value)} placeholder="例：大型血統"/></label>
       <label>ノギス・目盛りが確認できる測定写真（必須）<input id="ranking-photo" required type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setPhoto(e.target.files?.[0]??null)}/></label>
       <label className="checkbox-label"><input type="checkbox" checked={measurementVisible} onChange={e=>setMeasurementVisible(e.target.checked)}/> 写真内でノギスの数値または目盛りがはっきり確認できます。</label>
-      <p className="form-hint">写真があり、測定確認にチェックが入り、入力サイズが一般的な確認範囲内（1〜200mm）なら自動掲載します。それ以外は運営者だけが確認できる審査待ちになります。写真の内容をAIが自動判定しているわけではありません。</p>
+      <p className="form-hint">登録された個体はすべて、運営者が写真・種類・測定値を確認してから掲載します。チェック欄は申告内容の確認用で、写真の真偽や種類をAIが判定する機能はまだありません。</p>
       <button className="button gold full" disabled={busy}>{busy?"登録中...":"ランキングに登録する"}</button>
       {message && <p className="notice" role="status">{message}</p>}
     </form>
