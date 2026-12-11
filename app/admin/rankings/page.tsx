@@ -21,8 +21,10 @@ export default function AdminRankingReviewPage() {
     const rows=(items??[]) as Inbox[];setInbox(rows);
     const recordIds=rows.map(x=>x.record_id).filter((x):x is string=>!!x);
     const reportIds=rows.map(x=>x.report_id).filter((x):x is string=>!!x);
-    if(recordIds.length){const r=await supabase.from("beetle_size_records").select("id,species,sex,size_mm,evidence_photo_url,user_id,status").in("id",recordIds);setRecords((r.data??[]) as RecordItem[]);}
-    if(reportIds.length){const r=await supabase.from("beetle_size_reports").select("id,reason,details,reporter_id,status").in("id",reportIds);setReports((r.data??[]) as ReportItem[]);}
+    let reportRows:ReportItem[]=[];
+    if(reportIds.length){const r=await supabase.from("beetle_size_reports").select("id,record_id,reason,details,reporter_id,status").in("id",reportIds);reportRows=(r.data??[]) as ReportItem[];setReports(reportRows);}
+    const allRecordIds=Array.from(new Set([...recordIds,...reportRows.map(x=>x.record_id)]));
+    if(allRecordIds.length){const r=await supabase.from("beetle_size_records").select("id,species,sex,size_mm,evidence_photo_url,user_id,status").in("id",allRecordIds);setRecords((r.data??[]) as RecordItem[]);}
     setLoading(false);
   }
   useEffect(()=>{void load();},[]);
@@ -40,7 +42,7 @@ export default function AdminRankingReviewPage() {
   return <main className="shell page-shell">
     <header className="topbar"><Link className="brand" href="/"><span className="mark">K</span><span>KUWAKABU <b>SB</b></span></Link><nav><Link href="/rankings">ランキング</Link><Link href="/mypage">マイページ</Link></nav></header>
     <section className="page-heading"><p className="eyebrow">ADMIN ONLY</p><h1>サイズランキング運営受信箱</h1><p className="muted">審査待ち登録と会員からの通報は、この運営者専用画面にだけ表示されます。</p></section>
-    {inbox.length===0?<div className="empty-market">未確認の通知はありません。</div>:<div className="inquiry-list">{inbox.map(item=>{
+    {inbox.length===0?<div className="empty-market">通知はありません。</div>:<div className="inquiry-list">{inbox.map(item=>{
       const record=records.find(x=>x.id===item.record_id);const report=reports.find(x=>x.id===item.report_id);const reportedRecord=report?records.find(x=>x.id===report.record_id):undefined;
       return <article className="inquiry-card" key={item.id}>
         <div className="inquiry-meta"><b>{item.inbox_type==="suspicious_record"?"審査が必要な登録":"会員からの通報"}</b><span>{item.status==="open"?"未対応":"対応済み"}</span></div>
