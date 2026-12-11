@@ -22,8 +22,8 @@ const orderLabels: Record<string, string> = {
 };
 const paymentLabels: Record<string, string> = {
   pending: "支払い方法の接続待ち", buyer_reported: "購入者から支払い報告あり",
-  confirmed: "支払い確認済み", cod_pending: "着払いの配達・集金待ち",
-  cod_collected: "着払いの集金確認済み", refunded: "返金済み",
+  confirmed: "支払い確認済み", cod_pending: "代金引換の配達・集金待ち",
+  cod_collected: "代金引換の集金確認済み", refunded: "返金済み",
 };
 
 export default function OrderDetailPage() {
@@ -129,7 +129,7 @@ export default function OrderDetailPage() {
       if (error) throw error;
       window.location.reload();
     } catch (e) {
-      setActionMessage(e instanceof Error ? e.message : "着払い集金を確認できませんでした。");
+      setActionMessage(e instanceof Error ? e.message : "代金引換の集金を確認できませんでした。");
     } finally {
       setActionBusy(false);
     }
@@ -194,12 +194,12 @@ export default function OrderDetailPage() {
           <div className="profile-line"><span>送料</span><b>{order.shipping_amount > 0 ? "¥" + order.shipping_amount.toLocaleString("ja-JP") : "未確定"}</b></div>
           <div className="profile-line"><span>送料負担</span><b>{order.shipping_payer === "buyer" ? "購入者" : order.shipping_payer === "seller" ? "出品者" : "相談中"}</b></div>
           <div className="profile-line"><span>購入者の支払予定合計</span><b>{"¥" + (order.item_price + (order.shipping_payer === "buyer" ? order.shipping_amount : 0)).toLocaleString("ja-JP")}</b></div>
-          <div className="profile-line"><span>支払い方法</span><b>{order.payment_method === "paypay" ? "PayPay" : "着払い（代金引換）"}</b></div>
+          <div className="profile-line"><span>支払い方法</span><b>{order.payment_method === "paypay" ? "PayPay" : "代金引換"}</b></div>
           <div className="profile-line"><span>支払い状況</span><b>{paymentLabels[order.payment_status] ?? order.payment_status}</b></div>
           {order.shipping_carrier && <div className="profile-line"><span>配送会社</span><b>{order.shipping_carrier}</b></div>}
           {order.tracking_number && <div className="profile-line"><span>追跡番号</span><b>{order.tracking_number}</b></div>}
           {order.buyer_note && <div className="profile-line"><span>購入者メモ</span><b>{order.buyer_note}</b></div>}
-          <p className="form-hint">注文申請を記録しました。現在はPayPay決済と配送会社の着払い集金が未接続です。この画面から支払いは行われません。</p>
+          <p className="form-hint">注文申請を記録しました。現在はPayPay決済と配送会社の代金引換集金が未接続です。この画面から支払いは行われません。</p>
           {userId === order.buyer_id && order.order_status === "pending_seller_acceptance" && <div className="inquiry-panel">
             <p className="form-hint">出品者の承認をお待ちください。承認前であれば、購入申請を取り消して商品を再び購入可能な状態に戻せます。</p>
             <button className="button outline full" disabled={actionBusy} onClick={cancelPendingOrder}>購入申請を取り消す</button>
@@ -230,13 +230,13 @@ export default function OrderDetailPage() {
             <label>追跡番号<input value={trackingNumber} onChange={e => setTrackingNumber(e.target.value)} maxLength={100} placeholder="追跡番号" /></label>
             <button className="button gold full" disabled={actionBusy || !shippingCarrier.trim() || !trackingNumber.trim() || !shippingPayer || !order.shipping_terms_confirmed_at} onClick={() => updateOrder("ship")}>発送済みにする</button>
             {order.payment_method === "paypay" && order.payment_status !== "confirmed" && <p className="form-hint">PayPayの入金確認が完了するまで発送操作はできません。</p>}
-            {order.payment_method === "cod" && <p className="form-hint">着払いは配送会社が配達時に代金を回収します。集金確認後、運営側で確認状態を更新します。</p>}
+            {order.payment_method === "cod" && <p className="form-hint">代金引換では配送会社が配達時に代金を回収します。集金確認後、運営側で確認状態を更新します。</p>}
           </div>}
           {userId === order.buyer_id && order.order_status === "shipped" && order.payment_status === "confirmed" && <button className="button gold full" disabled={actionBusy} onClick={() => updateOrder("complete")}>受取を確認して取引完了</button>}
           {userId === order.buyer_id && order.order_status === "shipped" && order.payment_status === "cod_collected" && <button className="button gold full" disabled={actionBusy} onClick={() => updateOrder("complete")}>受取を確認して取引完了</button>}
-          {userId === order.buyer_id && order.order_status === "shipped" && order.payment_method === "cod" && order.payment_status === "cod_pending" && <p className="form-hint">配送会社の着払い集金確認後、受取完了操作ができるようになります。</p>}
+          {userId === order.buyer_id && order.order_status === "shipped" && order.payment_method === "cod" && order.payment_status === "cod_pending" && <p className="form-hint">配送会社の代金引換集金確認後、受取完了操作ができるようになります。</p>}
           {isAdmin && order.order_status === "shipped" && order.payment_method === "cod" && order.payment_status === "cod_pending" && <section className="inquiry-panel">
-            <h3>着払いの集金確認（管理者）</h3>
+            <h3>代金引換の集金確認（管理者）</h3>
             <label>配送会社の集金確認番号<input value={collectionReference} onChange={e => setCollectionReference(e.target.value)} maxLength={120} placeholder="追跡番号・集金伝票番号など" /></label>
             <button className="button gold full" disabled={actionBusy || !collectionReference.trim()} onClick={confirmCodCollection}>集金済みとして記録</button>
           </section>}
