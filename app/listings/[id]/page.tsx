@@ -35,6 +35,9 @@ export default function ListingDetailPage() {
   const [exchangeMessage, setExchangeMessage] = useState("");
   const [exchangeBusy, setExchangeBusy] = useState(false);
   const [exchangeCount, setExchangeCount] = useState(0);
+  const [orderBusy, setOrderBusy] = useState(false);
+  const [orderMessage, setOrderMessage] = useState("");
+  const [buyerNote, setBuyerNote] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -115,6 +118,35 @@ export default function ListingDetailPage() {
       setExchangeMessage("交換申請を送信しました。出品者が選ぶと専用チャットで交渉できます。");
     } catch (e) { setExchangeMessage(e instanceof Error ? e.message : "交換申請を送信できませんでした。"); }
     finally { setExchangeBusy(false); }
+  }
+
+  async function createPurchaseRequest() {
+    if (!item) return;
+    setOrderBusy(true);
+    setOrderMessage("");
+    try {
+      const { data: { user }, error: authError } = await createClient().auth.getUser();
+      if (authError) throw authError;
+      if (!user) throw new Error("購入申請にはログインが必要です。");
+      if (user.id === item.seller_id) throw new Error("自分の出品には購入申請できません。");
+      if (item.listing_type === "trade" || item.price === null) throw new Error("この商品は購入申請できません。");
+      if (!item.payment_methods?.includes("代金引換")) throw new Error("この出品は代金引換に対応していません。購入前に出品者へお問い合わせください。");
+      if (buyerNote.trim().length > 1000) throw new Error("購入時メモは1000文字以内で入力してください。");
+
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ listingId: item.id, paymentMethod: "cod", buyerNote: buyerNote.trim() }),
+      });
+      const result = await response.json().catch(() => ({})) as { orderId?: string; error?: string };
+      if (!response.ok) throw new Error(result.error || "購入申請を送信できませんでした。");
+      if (!result.orderId) throw new Error("注文番号を取得できませんでした。");
+      router.push("/orders/" + result.orderId);
+    } catch (e) {
+      setOrderMessage(e instanceof Error ? e.message : "購入申請を送信できませんでした。");
+    } finally {
+      setOrderBusy(false);
+    }
   }
 
   async function sendInquiry(event: FormEvent<HTMLFormElement>) {
@@ -207,9 +239,24 @@ export default function ListingDetailPage() {
               <p className="muted">出品者が出品時に選択した対応可能な方法です。取引成立前に支払い方法・支払時期・送料を必ず相談してください。</p>
               <div className="payment-method-options"><strong>出品者が選択した方法</strong>{(item.payment_methods?.length ? item.payment_methods : ["要相談"]).map(method=><span className="payment-method-chip" key={method}>{method}</span>)}</div>
               <p className="form-hint">クワカブSBは代金を受領・預かり・分配しません。支払い条件に双方が合意してから取引を進めてください。個人向け送金サービスの個人間送金が商品代金の受け取りに使えるとは限りません。利用するサービスの規約を確認し、認められた方法を選んでください。安全性やアカウント停止がないことは保証されません。</p>
+              {userId !== item.seller_id && item.listing_type !== "trade" && item.price !== null && <div className="inquiry-panel">
+                <h3>購入申請</h3>
+                {item.payment_methods?.includes("代金引換") ? <>
+                  <p className="form-hint">この出品は代金引換を選択しています。購入申請を送ると出品者の承認待ちになります。申請だけでは支払い・配送の手配は行われません。代金引換の利用契約や集金方法は、出品者が配送会社に確認してください。</p>
+                  <label>出品者へのメモ（任意）<textarea rows={3} maxLength={1000} value={buyerNote} onChange={e => setBuyerNote(e.target.value)} placeholder="発送希望日や確認したいことなど"/></label>
+                  <button type="button" className="button gold full" disabled={orderBusy} onClick={() => void createPurchaseRequest()}>{orderBusy ? "申請中..." : "代金引換で購入申請する"}</button>
+                </> : <>
+                  <p className="form-hint">この出品はサイト内の購入申請に対応する代金引換が選択されていません。銀行振込・現金手渡しなど、出品者が表示している方法で購入したい場合は、下のお問い合わせから条件を相談してください。</p>
+                  <button type="button" className="button outline full" onClick={() => {
+                    setInquiry("この商品を購入希望です。支払い方法・送料・発送日について相談させてください。");
+                    document.getElementById("seller-inquiry")?.scrollIntoView({ behavior: "smooth", block: "center" });
+                  }}>購入条件を相談する</button>
+                </>}
+                {orderMessage && <p className="notice" role="status">{orderMessage}</p>}
+              </div>}
             </section>}
             {userId === item.seller_id ? <p className="notice">これはあなたの出品です。</p> :
-              <section className="inquiry-panel">
+              <section id="seller-inquiry" className="inquiry-panel">
                 <h2>出品者にお問い合わせ</h2>
                 <p className="muted">質問や購入希望を送れます。送信内容は出品者とあなたのみが確認できます。</p>
                 <form className="listing-form inquiry-form" onSubmit={sendInquiry}>
