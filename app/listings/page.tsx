@@ -13,7 +13,7 @@ type Listing = {
   description: string;
   photo_url: string;
   created_at: string;
-  listing_type: "sale" | "trade" | "both";
+  listing_type: "sale" | "trade" | "both";\n  payment_methods?: string[] | null;
 };
 
 const PAGE_SIZE = 500;
@@ -44,7 +44,7 @@ export default function ListingsPage() {
         while (active) {
           const { data, error } = await supabase
             .from("listings")
-            .select("id,title,category,species,price,description,photo_url,created_at,listing_type")
+            .select("id,title,category,species,price,description,photo_url,created_at,listing_type,payment_methods")
             .eq("status", "approved")
             .order("created_at", { ascending: false })
             .range(offset, offset + PAGE_SIZE - 1);
@@ -229,7 +229,7 @@ export default function ListingsPage() {
                       ? "価格未設定"
                       : "¥" + item.price.toLocaleString("ja-JP")}
                 </strong>
-                {item.listing_type === "both" && <span className="listing-category">販売・交換</span>}
+                {item.listing_type === "both" && <span className="listing-category">販売・交換</span>}\n                {item.listing_type !== "trade" && <span className="listing-category">支払い：{(item.payment_methods?.length ? item.payment_methods : ["要相談"]).join("・")}</span>}
               </div>
             </Link>
           ))}
