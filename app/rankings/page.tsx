@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import type { FormEvent } from "react";
 import { createClient } from "../../client";
 
 type RecordItem = {
@@ -38,7 +39,7 @@ export default function RankingsPage() {
 
   const speciesOptions = useMemo(() => ["すべて",...Array.from(new Set(records.map(r=>r.species))).sort((a,b)=>a.localeCompare(b,"ja"))],[records]);
   const visible = records.filter(r => (species === "すべて" || r.species === species) && (sex === "all" || r.sex === sex)).sort((a,b) => a.species.localeCompare(b.species,"ja") || a.sex.localeCompare(b.sex) || Number(b.size_mm)-Number(a.size_mm));
-  async function sendReport(e: React.FormEvent<HTMLFormElement>, recordId: string) {
+  async function sendReport(e: FormEvent<HTMLFormElement>, recordId: string) {
     e.preventDefault();
     const {error} = await createClient().from("beetle_size_reports").insert({record_id:recordId,reporter_id:userId,reason,details:details.trim() || null});
     if (error) { setMessage(error.code === "23505" ? "この個体はすでに通報済みです。" : "通報を送信できませんでした。ログイン状態を確認してください。"); return; }
