@@ -9,7 +9,7 @@ import { createClient } from "../../../client";
 type Listing = {
   id: string; seller_id: string; title: string; category: string; species: string | null;
   price: number | null; description: string; photo_url: string; photo_urls?: string[] | null; created_at: string;
-  listing_type: "sale" | "trade" | "both"; trade_want: string | null; allow_cash_difference: boolean; payment_methods?: string[] | null;
+  listing_type: "sale" | "trade" | "both"; trade_want: string | null; allow_cash_difference: boolean; payment_methods?: string[] | null; shipping_methods?: string[] | null;
 };
 
 export default function ListingDetailPage() {
@@ -43,7 +43,7 @@ export default function ListingDetailPage() {
         const supabase = createClient();
         const [{ data, error }, { data: { user } }] = await Promise.all([
           supabase.from("listings")
-            .select("id,seller_id,title,category,species,price,description,photo_url,photo_urls,created_at,listing_type,trade_want,allow_cash_difference,payment_methods")
+            .select("id,seller_id,title,category,species,price,description,photo_url,photo_urls,created_at,listing_type,trade_want,allow_cash_difference,payment_methods,shipping_methods")
             .eq("id", params.id).eq("status", "approved").single(),
           supabase.auth.getUser(),
         ]);
@@ -198,6 +198,7 @@ export default function ListingDetailPage() {
                   <button className="button gold full" disabled={exchangeBusy||!offeredListingId}>{exchangeBusy ? "申請中..." : "交換を申し込む"}</button>
                 </form>)}{exchangeMessage && <p className="notice" role="status">{exchangeMessage}</p>}
             </section>}
+                        <section className="inquiry-panel"><h2>発送方法</h2><p className="muted">出品者が選択した対応可能な発送方法です。生体の種類や配送会社の規約によって利用できない場合があるため、送料・発送日・梱包方法を取引成立前に確認してください。</p><div className="payment-method-options"><strong>出品者が選択した方法</strong>{(item.shipping_methods?.length ? item.shipping_methods : ["要相談"]).map(method=><span className="payment-method-chip" key={method}>{method}</span>)}</div></section>
             <h3>商品説明</h3>
             <p className="detail-description">{item.description}</p>
             {item.listing_type !== "trade" && item.price !== null && userId !== item.seller_id && <section className="inquiry-panel">
