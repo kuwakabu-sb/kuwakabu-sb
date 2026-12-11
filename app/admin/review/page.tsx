@@ -65,6 +65,36 @@ export default function AdminReviewPage() {
     else setReports(current => current.map(r => r.id === id ? { ...r, status } : r));
   }
 
+  async function unpublishReportedListing(report: ListingReport) {
+    const reason = window.prompt(
+      "非公開理由を入力してください（5〜500文字）。この理由は出品者に表示される場合があります。",
+      "通報内容を確認するため、一時的に非公開にしました。"
+    );
+    if (reason === null) return;
+    const trimmedReason = reason.trim();
+    if (trimmedReason.length < 5 || trimmedReason.length > 500) {
+      setMessage("非公開理由は5〜500文字で入力してください。");
+      return;
+    }
+    if (!window.confirm("通報対象の商品を非公開にしますか？")) return;
+
+    setBusyId(report.id);
+    setMessage("");
+    try {
+      const { error } = await createClient().rpc("admin_unpublish_reported_listing", {
+        p_listing_id: report.listing_id,
+        p_reason: trimmedReason,
+      });
+      if (error) throw error;
+      setReports(current => current.map(r => r.id === report.id ? { ...r, status: "reviewing" } : r));
+      setMessage("商品を非公開にしました。通報は確認中として残しています。");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "商品を非公開にできませんでした。");
+    } finally {
+      setBusyId("");
+    }
+  }
+
   async function decide(item: ReviewItem, status: "approved" | "rejected") {
     const label = status === "approved" ? "掲載を承認" : "非承認";
     if (!window.confirm(`「${item.title}」を${label}しますか？`)) return;
@@ -100,7 +130,7 @@ export default function AdminReviewPage() {
       <section className="inbox-section">
         <div className="section-heading"><div><p className="eyebrow">USER REPORTS</p><h2>商品通報</h2></div><span className="muted">{reports.filter(r => r.status === "open").length} 件未対応</span></div>
         {reports.length === 0 ? <p className="muted">通報はありません。</p> :
-          <div className="inquiry-list">{reports.map(r => <article className="inquiry-card" key={r.id}><div className="inquiry-meta"><b>{r.reason}</b><span className="muted">{new Date(r.created_at).toLocaleString("ja-JP")}</span></div><p>{r.details}</p><Link href={`/listings/${r.listing_id}`}>対象商品を確認</Link><p className="muted">状態：{r.status}</p><div className="actions"><button className="button outline" onClick={() => updateReport(r.id,"reviewing")}>確認中</button><button className="button gold" onClick={() => updateReport(r.id,"resolved")}>対応完了</button><button className="button outline" onClick={() => updateReport(r.id,"dismissed")}>対象外</button></div></article>)}</div>}
+          <div className="inquiry-list">{reports.map(r => <article className="inquiry-card" key={r.id}><div className="inquiry-meta"><b>{r.reason}</b><span className="muted">{new Date(r.created_at).toLocaleString("ja-JP")}</span></div><p>{r.details}</p><Link href={`/listings/${r.listing_id}`}>対象商品を確認</Link><p className="muted">状態：{r.status}</p><div className="actions"><button className="button outline" onClick={() => updateReport(r.id,"reviewing")}>確認中</button><button className="button gold" onClick={() => updateReport(r.id,"resolved")}>対応完了</button><button className="button outline" onClick={() => updateReport(r.id,"dismissed")}>対象外</button>{r.status !== "resolved" && r.status !== "dismissed" && <button className="button outline" disabled={!!busyId} onClick={() => void unpublishReportedListing(r)}>対象商品を非公開にする</button>}</div></article>)}</div>}
       </section>
     </>}
     {loading ? <p className="muted">読み込み中...</p> : items.length === 0 ? <div className="empty-market"><h2>審査待ちの商品はありません</h2><p>新しい出品申請が届くとここに表示されます。</p></div> :
