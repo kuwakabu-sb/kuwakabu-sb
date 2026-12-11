@@ -55,7 +55,7 @@ export default function RankingsPage() {
         <label>性別<select value={sex} onChange={e=>setSex(e.target.value)}><option value="all">オス・メス両方</option><option value="male">オス</option><option value="female">メス</option></select></label>
       </div>
       {loading ? <p className="muted">ランキングを読み込み中...</p> : visible.length === 0 ? <div className="empty-market"><h2>まだランキング登録がありません</h2><p>最初の飼育個体を登録してみましょう。</p></div> :
-        <div className="listing-grid">{visible.map((item,index) => <article className="listing-card" key={item.id}>
+        <div className="listing-grid">{visible.map(item => <article className="listing-card" key={item.id}>
           <img src={item.evidence_photo_url} alt={item.species+"のサイズ測定写真"} loading="lazy"/>
           <div className="listing-info"><span className="listing-category">{records.filter(r=>r.species===item.species && r.sex===item.sex && Number(r.size_mm)>Number(item.size_mm)).length+1} 位</span><h2>{item.species}</h2><strong>{Number(item.size_mm).toFixed(1)} mm</strong><p className="muted">{item.sex === "male" ? "オス" : "メス"}{item.origin ? " ・ "+item.origin : ""}</p>{item.bloodline && <p className="muted">血統：{item.bloodline}</p>}
             {userId && userId !== item.user_id && <button className="button outline" type="button" onClick={()=>{setReporting(reporting===item.id?"":item.id);setMessage("");}}>この個体を通報</button>}
