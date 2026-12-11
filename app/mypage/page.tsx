@@ -61,11 +61,11 @@ export default function MyPage() {
   const [message, setMessage] = useState("");
 
   async function acceptCurrentTerms() {
-    if (!window.confirm("利用規約の3％手数料ルールを確認し、今後の対象取引に適用することに同意しますか？")) return;
+    if (!window.confirm("利用規約の5％手数料ルールを確認し、今後の対象取引に適用することに同意しますか？")) return;
     setTermsBusy(true);
     setMessage("");
     try {
-      const { error } = await createClient().rpc("accept_current_terms", { p_terms_version: "2026-12-11" });
+      const { error } = await createClient().rpc("accept_current_terms", { p_terms_version: "2026-12-11-5pct" });
       if (error) throw error;
       setTermsAccepted(true);
       setMessage("利用規約への同意を記録しました。");
@@ -149,7 +149,7 @@ export default function MyPage() {
     if (authError) throw authError;
     if (!user) { router.replace("/"); return; }
     const { data: termsAcceptance, error: termsAcceptanceError } = await supabase.from("terms_acceptances")
-      .select("id").eq("user_id", user.id).eq("terms_version", "2026-12-11").maybeSingle();
+      .select("id").eq("user_id", user.id).eq("terms_version", "2026-12-11-5pct").maybeSingle();
     if (termsAcceptanceError) setMessage("利用規約への同意状況を確認できませんでした。ページを再読み込みしてください。");
     else setTermsAccepted(Boolean(termsAcceptance));
     const { data: feeData, error: feeError } = await supabase.from("platform_fee_ledger")
@@ -346,8 +346,8 @@ export default function MyPage() {
         <section className="auth-card" aria-labelledby="terms-acceptance-heading">
           <p className="eyebrow">TERMS ACCEPTANCE</p>
           <h2 id="terms-acceptance-heading">運営手数料ルールの同意状況</h2>
-          {termsAccepted ? <p className="form-hint">利用規約（2026年12月11日版）への同意を記録済みです。</p> : <>
-            <p className="form-hint">売買完了時の商品価格3％、現金差額交換の差額3％（差額なし交換0円・送料除外）のルールへの同意がまだ記録されていません。対象取引の完了前に規約を確認してください。</p>
+          {termsAccepted ? <p className="form-hint">利用規約（2026年12月11日・5％改定版）への同意を記録済みです。</p> : <>
+            <p className="form-hint">売買完了時の商品価格5％、現金差額交換の差額5％（差額なし交換0円・送料除外）のルールへの同意がまだ記録されていません。対象取引の完了前に規約を確認してください。</p>
             <Link className="button outline" href="/terms">利用規約を確認する</Link>
             <button className="button gold" disabled={termsBusy} onClick={() => void acceptCurrentTerms()}>{termsBusy ? "記録中..." : "規約を確認して同意する"}</button>
           </>}
@@ -360,7 +360,7 @@ export default function MyPage() {
               <h2>未精算の手数料があります</h2>
               <h2>お支払い合計：¥{dueFees.reduce((sum, fee) => sum + fee.fee_amount, 0).toLocaleString("ja-JP")}</h2>
               <p><strong>このまま未精算の状態が続くと、新しい出品申請と交換申請は利用できません。</strong></p>
-              <p className="form-hint">クワカブSBの利用ルールに基づき、売買成立時は商品価格の3％、現金差額のある交換は差額の3％を運営手数料としてご負担いただきます。送料は計算対象外です。</p>
+              <p className="form-hint">クワカブSBの利用ルールに基づき、売買成立時は商品価格の5％、現金差額のある交換は差額の5％を運営手数料としてご負担いただきます。送料は計算対象外です。</p>
               <p className="form-hint">未精算の手数料が残っている間は、システムが新しい出品申請・交換申請を受け付けません。運営が実際の入金を確認し、台帳を精算済みに更新した後に制限が解除されます。</p>
               <p className="form-hint"><strong>お早めに精算手続きをお願いします。</strong>送金先や方法が分からない場合、または金額に心当たりがない場合は、送金せず運営に確認してください。運営から案内されていない宛先へ送金しないでください。</p>
               <p className="form-hint">現在、アプリ内の自動決済・自動引落しはありません。送金しただけでは自動で支払済みにならず、運営による入金確認が必要です。</p>
@@ -368,7 +368,7 @@ export default function MyPage() {
             </div>
             <div className="inquiry-list">{dueFees.map(fee => <article className="inquiry-card" key={fee.id}>
               <div className="inquiry-meta"><b>{fee.fee_kind === "sale" ? "売買成立手数料" : "交換差額手数料"}</b><span className="muted">発生日：{new Date(fee.created_at).toLocaleDateString("ja-JP")}</span></div>
-              <p>計算対象：¥{fee.base_amount.toLocaleString("ja-JP")} ／ 手数料率：3％</p>
+              <p>計算対象：¥{fee.base_amount.toLocaleString("ja-JP")} ／ 手数料率：5％</p>
               <p>未精算額：<strong>¥{fee.fee_amount.toLocaleString("ja-JP")}</strong></p>
               {fee.order_id && <Link className="button outline" href={"/orders/" + fee.order_id}>注文詳細を確認</Link>}
               {(() => {
