@@ -206,7 +206,7 @@ export default function ListingDetailPage() {
               <h2>支払い方法</h2>
               <p className="muted">出品者が出品時に選択した対応可能な方法です。取引成立前に支払い方法・支払時期・送料を必ず相談してください。</p>
               <div className="payment-method-options"><strong>出品者が選択した方法</strong>{(item.payment_methods?.length ? item.payment_methods : ["要相談"]).map(method=><span className="payment-method-chip" key={method}>{method}</span>)}</div>
-              <p className="form-hint">クワカブSBは代金を受領・預かり・分配しません。支払い条件に双方が合意してから取引を進めてください。</p>
+              <p className="form-hint">クワカブSBは代金を受領・預かり・分配しません。支払い条件に双方が合意してから取引を進めてください。個人向け送金サービスの個人間送金が商品代金の受け取りに使えるとは限りません。利用するサービスの規約を確認し、認められた方法を選んでください。安全性やアカウント停止がないことは保証されません。</p>
             </section>}
             {userId === item.seller_id ? <p className="notice">これはあなたの出品です。</p> :
               <section className="inquiry-panel">
