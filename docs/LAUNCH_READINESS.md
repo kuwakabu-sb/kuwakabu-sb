@@ -10,7 +10,7 @@
 
 - GitHub `main` にはPayPay DBガード・Netlify移行設定・README/公開前チェックリストの修正を反映済み。最新のアプリ実行コードの本番反映確認と、最新コミットのCI結果は別項目として追跡する。DB migration `20261210233250_block_unintegrated_paypay_order_rpc.sql` と `20261211003709_prevent_seller_manual_sale_status_bypass.sql` は本番Supabaseへ適用し、Git管理済み。後者では出品者がDB/APIを直接呼んで `approved` から `sold` へ変更する抜け道をDBトリガーで拒否し、注文完了処理だけが売却済みへ進めるようにした。
 - Supabase本番DBへ手数料支払い報告RPC、規約同意監査テーブル/認証トリガー、既存会員向け同意RPC、手数料支払者の規約同意チェックを適用済み。新規登録トリガーは `AFTER INSERT` で規約バージョンがない登録を拒否する。既存会員はマイページから現行規約を確認して同意でき、売買の出品者・差額交換の支払者が同意していない場合は手数料対象取引の完了をDBで拒否する。
-- 過去のVercel Productionビルドには `app/admin/fees/page.tsx` と `app/mypage/page.tsx` のTSX構文エラーによる失敗があったが、後続修正で解消。2026-12-11時点で確認できる最新のVercel Productionデプロイは `dpl_6Ceq3MHT7z9LLwJaV9wssdUmL6he`、状態 `READY`、コミット `7c4818f73b0341b882a4cdf3f61a3adb48f20afb`（プライバシーポリシードラフト追加）。GitHub `main` の最新アプリコードコミットは `bbe863fdb16a2f9e2cd67f8e14fdfbed6ac38e52`（手数料が自動差引ではなく別途精算であることを購入画面に明記）。最新DBガードmigrationは本番Supabaseへ適用済みだが、Vercel Productionの最新アプリコミット反映は未確認であり、Netlify移行も未実施。
+- 過去のVercel Productionビルドには `app/admin/fees/page.tsx` と `app/mypage/page.tsx` のTSX構文エラーによる失敗があったが、後続修正で解消。2026-12-11時点で確認できる最新のVercel Productionデプロイは `dpl_CjuZSKDjY6x7fApJgrsH8ug9Fozp`、状態 `READY`、コミット `64f49a59e9c6fd703d6e3c5413405c0a0a4b889e`（公開前チェックリスト更新）。GitHub `main` の最新アプリコードコミットは `80269cb63c0029d1b7423e72c686b69b000940e5`（利用規約・代金引換表示の更新）。この後続アプリコードはVercel Productionに未反映。最新DBガードmigrationは本番Supabaseへ適用済み。Netlify移行も未実施。
 - Vercel Production alias `https://kuwakabu-sb.vercel.app` が割り当て済み。
 - 本番HTTPスモークテスト：トップ、商品一覧、出品作成、交換広場、マイページ、管理画面、認証コールバック、パスワード再設定の各GETでHTTP 200を確認。これは画面の配信確認であり、ログイン後の操作やフォーム送信のE2E成功を意味しない。
 - ログイン・新規登録はトップページ上のモーダル。独立した `/login` や `/signup` ページは存在せず、これらのURLが404になるのは現状のルーティングどおり。
@@ -27,7 +27,7 @@
 - 利用規約 `/terms` に売買3%、差額交換3%、差額なし交換0円、送料除外、手動精算、未払い制限を明記。新規登録時の明示的なチェックボックス同意と、既存会員のマイページでの同意を説明し、閲覧や登録だけで同意とみなす表現を削除。代金引換注文は集金API未接続であること、規制対象生体の出品禁止と管理者による非公開対応を明記。新規登録時の同意バージョンをDBに記録するトリガーを追加し、最新バージョンを送らない新規登録は拒否する。既存会員向けの同意RPCとマイページUIも実装済み。ただし現在の本番DBには既存Authユーザー1件（管理者ロール1件）があり、同意記録は0件。既存アカウント本人がマイページで規約を確認して同意する操作は未完了。本人の同意を運営側が代行記録してはならない。
 - 実際の3%回収は未完成：PayPay決済/API・Webhook・売上分配・エスクロー・銀行振込連携・支払先登録は未実装。PayPay個人送金で代替してはならない。代金引換も配送会社API未接続。手数料台帳は債務記録であり、送金の実行や回収を保証しない。個人間送金の宛先を推測して設定してはならない。
 - 2026-12-11 PayPay準備：購入画面・注文APIに加え、Supabaseの `create_marketplace_order` RPCでも代金引換以外を拒否するDBガードを追加。認証ロールからPayPayを直接RPC指定するテストが拒否されることを確認。migration `20261210233250_block_unintegrated_paypay_order_rpc.sql` を本番適用・Git管理し、`docs/PAYPAY_INTEGRATION.md` に記録。実決済コード・APIキー・加盟店契約は未導入。
-- GitHub Actions CI run #332・#333・#337・#344・#345・#346・#347・#348・#369・#373・#376・#377・#379・#391が成功（npm install、migrationファイル名チェック、npm audit、TypeScript lint、Next.js production build）。#380・#383・#384等の中間runは後続コミットによってキャンセルされたが、最新のアプリ・用語表示変更を含む#391は全工程成功。#348で追加したブラウザセキュリティヘッダー設定はCI合格済みだが、本番デプロイは未反映。2026-12-11のVercel APIデプロイ試行は `402 payment_required`（Hobbyの日次APIデプロイ上限100件超過、24時間後に再試行可能）で拒否された。プラン変更・追加費用は発生させていない。
+- GitHub Actions CI run #332・#333・#337・#344・#345・#346・#347・#348・#369・#373・#376・#377・#379・#391・#392が成功（npm install、migrationファイル名チェック、npm audit、TypeScript lint、Next.js production build）。#380・#383・#384等の中間runは後続コミットによってキャンセルされたが、最新のアプリ・用語表示変更を含む#391は全工程成功。#348で追加したブラウザセキュリティヘッダー設定はCI合格済みだが、本番デプロイは未反映。2026-12-11のVercel APIデプロイ試行は `402 payment_required`（Hobbyの日次APIデプロイ上限100件超過、24時間後に再試行可能）で拒否された。プラン変更・追加費用は発生させていない。
 
 ## 公開前に必ず人が実施すること
 
