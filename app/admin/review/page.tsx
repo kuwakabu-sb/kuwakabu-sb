@@ -142,17 +142,17 @@ export default function AdminReviewPage() {
       <section className="inbox-section">
         <div className="section-heading"><div><p className="eyebrow">PRICE ALERTS</p><h2>価格異常アラート</h2></div><span className="muted">{alerts.filter(a => a.status === "open").length} 件未対応</span></div>
         {alerts.length === 0 ? <p className="muted">価格アラートはありません。50万円以上、または同カテゴリの掲載価格中央値から大きく外れた商品が通知されます。</p> :
-          <div className="inquiry-list">{alerts.map(a => <article className="inquiry-card" key={a.id}><div className="inquiry-meta"><b>価格確認</b><span className="muted">{new Date(a.created_at).toLocaleString("ja-JP")}</span></div><p>{a.message}</p>{a.listing_id && <Link href={`/listings/${a.listing_id}`}>対象商品を確認</Link>}{a.status === "open" && <button className="button outline" onClick={() => updateAlert(a.id)}>確認済みにする</button>}</article>)}</div>}
+          <div className="inquiry-list">{alerts.map(a => <article className="inquiry-card" key={a.id}><div className="inquiry-meta"><b>価格確認</b><span className="muted">{new Date(a.created_at).toLocaleString("ja-JP")}</span></div><p>{a.message}</p>{a.listing_id && <Link href={`/listings/${a.listing_id}`}>対象商品を確認</Link>}{a.status === "open" && <button className="button outline" onClick={() => updateAlert(a.id)}>確認済みにする</button>}</article>; })}</div>}
       </section>
       <section className="inbox-section">
         <div className="section-heading"><div><p className="eyebrow">USER REPORTS</p><h2>商品通報</h2></div><span className="muted">{reports.filter(r => r.status === "open").length} 件未対応</span></div>
         {reports.length === 0 ? <p className="muted">通報はありません。</p> :
-          <div className="inquiry-list">{reports.map(r => <article className="inquiry-card" key={r.id}><div className="inquiry-meta"><b>{r.reason}</b><span className="muted">{new Date(r.created_at).toLocaleString("ja-JP")}</span></div><p>{r.details}</p>
-            {reportedListings[r.listing_id] ? <div className="reported-listing">
-              <div className="review-photos">{(reportedListings[r.listing_id]!.photo_urls?.length ? reportedListings[r.listing_id]!.photo_urls : reportedListings[r.listing_id]!.photo_url ? [reportedListings[r.listing_id]!.photo_url] : []).map((url,index)=><img src={url!} alt={`${reportedListings[r.listing_id]!.title} 写真${index+1}`} key={url}/>)}</div>
-              <b>{reportedListings[r.listing_id]!.title}</b>
-              <p className="muted">{reportedListings[r.listing_id]!.category}{reportedListings[r.listing_id]!.species ? ` ・ ${reportedListings[r.listing_id]!.species}` : ""}{reportedListings[r.listing_id]!.price === null ? "" : ` ・ ¥${reportedListings[r.listing_id]!.price!.toLocaleString("ja-JP")}`}</p>
-              <p className="muted">商品状態：{reportedListings[r.listing_id]!.status}</p>
+          <div className="inquiry-list">{reports.map(r => { const listing = reportedListings[r.listing_id]; return <article className="inquiry-card" key={r.id}><div className="inquiry-meta"><b>{r.reason}</b><span className="muted">{new Date(r.created_at).toLocaleString("ja-JP")}</span></div><p>{r.details}</p>
+            {listing ? <div className="reported-listing">
+              <div className="review-photos">{(listing.photo_urls?.length ? listing.photo_urls : listing.photo_url ? [listing.photo_url] : []).map((url,index)=><img src={url!} alt={`${listing.title} 写真${index+1}`} key={url}/>)}</div>
+              <b>{listing.title}</b>
+              <p className="muted">{listing.category}{listing.species ? ` ・ ${listing.species}` : ""}{listing.price === null ? "" : ` ・ ¥${listing.price!.toLocaleString("ja-JP")}`}</p>
+              <p className="muted">商品状態：{listing.status}</p>
               <Link href={`/listings/${r.listing_id}`}>商品ページを開く</Link>
             </div> : <p className="muted">商品情報を取得できませんでした（削除済み、または閲覧権限を確認してください）。</p>}
             <p className="muted">通報状態：{r.status}</p><div className="actions"><button className="button outline" onClick={() => updateReport(r.id,"reviewing")}>確認中</button><button className="button gold" onClick={() => updateReport(r.id,"resolved")}>対応完了</button><button className="button outline" onClick={() => updateReport(r.id,"dismissed")}>対象外</button>{r.status !== "resolved" && r.status !== "dismissed" && <button className="button outline" disabled={!!busyId} onClick={() => void unpublishReportedListing(r)}>対象商品を非公開にする</button>}</div></article>)}</div>}
