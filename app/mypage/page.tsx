@@ -61,11 +61,11 @@ export default function MyPage() {
   const [message, setMessage] = useState("");
 
   async function acceptCurrentTerms() {
-    if (!window.confirm("利用規約の5％手数料ルールを確認し、今後の対象取引に適用することに同意しますか？")) return;
+    if (!window.confirm("無料期間中の利用規約を確認し、同意しますか？")) return;
     setTermsBusy(true);
     setMessage("");
     try {
-      const { error } = await createClient().rpc("accept_current_terms", { p_terms_version: "2026-12-11-5pct" });
+      const { error } = await createClient().rpc("accept_current_terms", { p_terms_version: "2026-12-11-0pct" });
       if (error) throw error;
       setTermsAccepted(true);
       setMessage("利用規約への同意を記録しました。");
@@ -149,7 +149,7 @@ export default function MyPage() {
     if (authError) throw authError;
     if (!user) { router.replace("/"); return; }
     const { data: termsAcceptance, error: termsAcceptanceError } = await supabase.from("terms_acceptances")
-      .select("id").eq("user_id", user.id).eq("terms_version", "2026-12-11-5pct").maybeSingle();
+      .select("id").eq("user_id", user.id).eq("terms_version", "2026-12-11-0pct").maybeSingle();
     if (termsAcceptanceError) setMessage("利用規約への同意状況を確認できませんでした。ページを再読み込みしてください。");
     else setTermsAccepted(Boolean(termsAcceptance));
     const { data: feeData, error: feeError } = await supabase.from("platform_fee_ledger")
@@ -346,48 +346,17 @@ export default function MyPage() {
         <section className="auth-card" aria-labelledby="terms-acceptance-heading">
           <p className="eyebrow">TERMS ACCEPTANCE</p>
           <h2 id="terms-acceptance-heading">運営手数料ルールの同意状況</h2>
-          {termsAccepted ? <p className="form-hint">利用規約（2026年12月11日・5％改定版）への同意を記録済みです。</p> : <>
-            <p className="form-hint">売買完了時の商品価格5％、現金差額交換の差額5％（差額なし交換0円・送料除外）のルールへの同意がまだ記録されていません。対象取引の完了前に規約を確認してください。</p>
+          {termsAccepted ? <p className="form-hint">無料期間中の利用規約への同意を記録済みです。</p> : <>
+            <p className="form-hint">現在は無料期間中です。売買・交換ともに運営手数料は0％で、運営への支払いはありません。</p>
             <Link className="button outline" href="/terms">利用規約を確認する</Link>
             <button className="button gold" disabled={termsBusy} onClick={() => void acceptCurrentTerms()}>{termsBusy ? "記録中..." : "規約を確認して同意する"}</button>
           </>}
         </section>
-        <section className="inbox-section" aria-labelledby="platform-fees-heading">
-          <div className="section-heading"><div><p className="eyebrow">PLATFORM FEES</p><h2 id="platform-fees-heading">運営手数料のお支払い</h2></div><span className="muted">{dueFees.length} 件</span></div>
-          {dueFees.length === 0 ? <p className="muted">未精算の運営手数料はありません。</p> : <>
-            <div className="auth-card" role="alert" aria-live="polite">
-              <p className="eyebrow">IMPORTANT · PAYMENT REQUIRED</p>
-              <h2>未精算の手数料があります</h2>
-              <h2>お支払い合計：¥{dueFees.reduce((sum, fee) => sum + fee.fee_amount, 0).toLocaleString("ja-JP")}</h2>
-              <p><strong>このまま未精算の状態が続くと、新しい出品申請と交換申請は利用できません。</strong></p>
-              <p className="form-hint">クワカブSBの利用ルールに基づき、売買成立時は商品価格の5％、現金差額のある交換は差額の5％を運営手数料としてご負担いただきます。送料は計算対象外です。</p>
-              <p className="form-hint">未精算の手数料が残っている間は、システムが新しい出品申請・交換申請を受け付けません。運営が実際の入金を確認し、台帳を精算済みに更新した後に制限が解除されます。</p>
-              <p className="form-hint"><strong>お早めに精算手続きをお願いします。</strong>送金先や方法が分からない場合、または金額に心当たりがない場合は、送金せず運営に確認してください。運営から案内されていない宛先へ送金しないでください。</p>
-              <p className="form-hint">現在、アプリ内の自動決済・自動引落しはありません。送金しただけでは自動で支払済みにならず、運営による入金確認が必要です。</p>
-              <p className="form-hint">この画面では、設定されていない支払期限・延滞金・罰金・法的措置を表示していません。金額や手数料ルールに異議がある場合は、精算前に運営へ確認してください。</p>
-            </div>
-            <div className="inquiry-list">{dueFees.map(fee => <article className="inquiry-card" key={fee.id}>
-              <div className="inquiry-meta"><b>{fee.fee_kind === "sale" ? "売買成立手数料" : "交換差額手数料"}</b><span className="muted">発生日：{new Date(fee.created_at).toLocaleDateString("ja-JP")}</span></div>
-              <p>計算対象：¥{fee.base_amount.toLocaleString("ja-JP")} ／ 手数料率：5％</p>
-              <p>未精算額：<strong>¥{fee.fee_amount.toLocaleString("ja-JP")}</strong></p>
-              {fee.order_id && <Link className="button outline" href={"/orders/" + fee.order_id}>注文詳細を確認</Link>}
-              {(() => {
-                const request = feeRequests.find(item => item.fee_id === fee.id);
-                return request ? <div className="auth-card">
-                  <p><strong>支払い案内の問い合わせ：{request.status === "open" ? "運営の返信待ち" : request.status === "replied" ? "運営から返信あり" : "完了"}</strong></p>
-                  {request.admin_reply && <p className="form-hint">運営からの案内：{request.admin_reply}</p>}
-                  {!request.admin_reply && <p className="form-hint">運営からの返信をお待ちください。正式な案内が届くまでは送金しないでください。</p>}
-                </div> : <button className="button outline" disabled={feeRequestBusy !== null} onClick={() => void requestFeePaymentGuidance(fee.id)}>{feeRequestBusy === fee.id ? "送信中..." : "運営に支払い方法を確認する"}</button>;
-              })()}
-              <small className="muted">記録ID：{fee.id}</small>
-              {fee.payment_reported_at ? <p className="form-hint">支払い報告済み（{new Date(fee.payment_reported_at).toLocaleString("ja-JP")}）／報告内容：{fee.payment_report_reference}。運営の入金確認待ちです。</p> : <div className="auth-card">
-                <label htmlFor={"fee-payment-reference-" + fee.id}>送金後の取引番号・振込名義</label>
-                <input id={"fee-payment-reference-" + fee.id} value={feePaymentReferences[fee.id] ?? ""} onChange={event => setFeePaymentReferences(current => ({ ...current, [fee.id]: event.target.value }))} maxLength={120} placeholder="送金後に確認できる番号など" />
-                <p className="form-hint">運営から支払先・方法が正式に案内され、実際に送金した後だけ報告してください。支払先が未確認なら送金しないでください。</p>
-                <button className="button gold" disabled={feeReportBusy !== null || (feePaymentReferences[fee.id] ?? "").trim().length < 3} onClick={() => void reportFeePayment(fee.id)}>{feeReportBusy === fee.id ? "送信中..." : "送金済みとして報告"}</button>
-              </div>}
-            </article>)}</div>
-          </>}
+        <section className="auth-card" aria-label="無料期間">
+          <p className="eyebrow">PLATFORM FEES</p>
+          <h2>運営手数料：現在0％</h2>
+          <p className="form-hint">無料期間中の売買・交換に運営手数料はかかりません。未払い手数料を理由に新しい出品・購入・交換を制限することもありません。</p>
+          <p className="form-hint">将来5％に戻す場合は、事前告知と利用者の同意を行い、再開日以降の取引だけを対象にします。</p>
         </section>
         <section className="inbox-section">
           <div className="section-heading"><div><p className="eyebrow">MY ORDERS</p><h2>注文・購入履歴</h2></div><span className="muted">{orders.length} 件</span></div>
