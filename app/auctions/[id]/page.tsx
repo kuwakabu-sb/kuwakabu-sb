@@ -12,7 +12,7 @@ export default function AuctionDetailPage(){
  const [loading,setLoading]=useState(true);const [busy,setBusy]=useState(false);const [message,setMessage]=useState("");
  async function load(){const db=createClient();const {data:{user}}=await db.auth.getUser();setUserId(user?.id??"");
   const {data:a,error}=await db.from("listing_auctions").select("id,listing_id,seller_id,start_price,current_price,min_increment,starts_at,ends_at,status,winner_exists").eq("id",params.id).single();if(error)throw error;
-  let current=a as Auction;if(user&&new Date(current.ends_at).getTime()<=Date.now()&&current.status!=="ended"&&current.status!=="cancelled"){await db.rpc("close_listing_auction",{p_auction_id:current.id});const {data:updated}=await db.from("listing_auctions").select("id,listing_id,seller_id,start_price,current_price,min_increment,starts_at,ends_at,status,winner_id").eq("id",params.id).single();if(updated)current=updated as Auction;}
+  let current=a as Auction;if(user&&new Date(current.ends_at).getTime()<=Date.now()&&current.status!=="ended"&&current.status!=="cancelled"){await db.rpc("close_listing_auction",{p_auction_id:current.id});const {data:updated}=await db.from("listing_auctions").select("id,listing_id,seller_id,start_price,current_price,min_increment,starts_at,ends_at,status,winner_exists").eq("id",params.id).single();if(updated)current=updated as Auction;}
   const {data:l,error:le}=await db.from("listings").select("title,category,species,photo_url,description").eq("id",current.listing_id).single();if(le)throw le;
   setAuction(current);setListing(l as Listing);
   if(user){const {data:h,error:he}=await db.rpc("get_auction_bid_history",{p_auction_id:current.id});if(!he)setBids((h??[]) as Bid[]);}
