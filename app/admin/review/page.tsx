@@ -155,7 +155,7 @@ export default function AdminReviewPage() {
               <p className="muted">商品状態：{listing.status}</p>
               <Link href={`/listings/${r.listing_id}`}>商品ページを開く</Link>
             </div> : <p className="muted">商品情報を取得できませんでした（削除済み、または閲覧権限を確認してください）。</p>}
-            <p className="muted">通報状態：{r.status}</p><div className="actions"><button className="button outline" onClick={() => updateReport(r.id,"reviewing")}>確認中</button><button className="button gold" onClick={() => updateReport(r.id,"resolved")}>対応完了</button><button className="button outline" onClick={() => updateReport(r.id,"dismissed")}>対象外</button>{r.status !== "resolved" && r.status !== "dismissed" && <button className="button outline" disabled={!!busyId} onClick={() => void unpublishReportedListing(r)}>対象商品を非公開にする</button>}</div></article>)}</div>}
+            <p className="muted">通報状態：{r.status}</p><div className="actions"><button className="button outline" onClick={() => updateReport(r.id,"reviewing")}>確認中</button><button className="button gold" onClick={() => updateReport(r.id,"resolved")}>対応完了</button><button className="button outline" onClick={() => updateReport(r.id,"dismissed")}>対象外</button>{r.status !== "resolved" && r.status !== "dismissed" && <button className="button outline" disabled={!!busyId} onClick={() => void unpublishReportedListing(r)}>対象商品を非公開にする</button>}</div></article>; })}</div>}
       </section>
     </>}
     {loading ? <p className="muted">読み込み中...</p> : items.length === 0 ? <div className="empty-market"><h2>審査待ちの商品はありません</h2><p>新しい出品申請が届くとここに表示されます。</p></div> :
