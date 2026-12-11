@@ -242,9 +242,16 @@ export default function Home() {
       <section className="hero">
         <p className="eyebrow">KUWAKABU SELL &amp; BUY</p>
         <h1>好きな一匹と、<br /><span>出会う場所。</span></h1>
-        <p className="lead">クワガタ・カブトムシ専門の売買マーケットプレイス。<br />国産も外国産も、生体から飼育用品まで。</p>
+        <p className="lead">クワガタ・カブトムシ好きのための専門マーケット。<br />国産・外国産の成虫、幼虫、卵、飼育用品まで。</p>
         <div className="actions"><button className="button gold" onClick={() => { setMode("signup"); setShowAuth(true); }}>無料ではじめる</button><a className="button outline" href="#market">出品・商品を見る</a><Link className="button outline" href="/exchange">交換する</Link></div>
-        <p className="hero-note">昆虫好きがつながる、専門マーケット。</p>
+        <p className="hero-note">昆虫好きがつながる、クワガタ・カブトムシ専門マーケット。</p>
+      </section>
+      <section className="free-period-banner" aria-label="現在の無料運営について">
+        <div className="free-period-kicker">KUWAKABU SB FREE PERIOD</div>
+        <h2>クワガタ・カブトムシ専門。今なら運営手数料 <strong>0％</strong></h2>
+        <p>出品も購入も、現在は運営手数料なし。まずは無料で参加して、昆虫好き同士の売買・交換を楽しもう。</p>
+        <div className="free-period-points"><span>専門ジャンル</span><span>出品・購入手数料0％</span><span>国産・外国産どちらも</span></div>
+        <small>※無料期間中の表示です。将来、手数料を導入・変更する場合は事前に告知し、適用条件への同意を得た後の対象取引から適用します。過去の出品・取引には遡って請求しません。</small>
       </section>
       <section id="market" className="market-section">
         <div className="section-heading"><div><p className="eyebrow">MARKETPLACE</p><h2>商品を探す</h2></div><span className="muted">KUWAKABU SB</span></div>
@@ -275,7 +282,7 @@ export default function Home() {
         <p className="muted">{mode === "signup" ? "アカウントを作成してマーケットに参加しましょう。" : "登録したメールアドレスでログインしてください。"}</p>
         <form onSubmit={handleAuth}>
           {mode === "signup" && <label>ニックネーム<input required value={nickname} onChange={(e) => setNickname(e.target.value)} placeholder="例：クワカブ太郎" maxLength={24} /></label>}
-          {mode === "signup" && <label className="terms-consent"><input type="checkbox" checked={acceptedTerms} onChange={(e) => setAcceptedTerms(e.target.checked)} /> <span><Link href="/terms" target="_blank">利用規約</Link>を確認し、現在の運営手数料は0％です。将来5％の手数料を導入する場合は、事前にお知らせし、同意後の取引から適用します。</span></label>}
+          {mode === "signup" && <label className="terms-consent"><input type="checkbox" checked={acceptedTerms} onChange={(e) => setAcceptedTerms(e.target.checked)} /> <span><Link href="/terms" target="_blank">利用規約</Link>を確認し、現在の運営手数料は0％です。将来、手数料を導入・変更する場合は事前にお知らせし、適用条件への同意後の対象取引から適用します。過去の出品・取引には遡って請求しません。</span></label>}
           <label>メールアドレス<input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="メールアドレス" /></label>
           <label>パスワード<input required type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} minLength={mode === "signup" ? 12 : 6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={mode === "signup" ? "12文字以上（使い回し不可）" : "パスワードを入力"} /></label>
           <button className="button gold full" disabled={busy}>{busy ? "処理中..." : mode === "signup" ? "アカウントを作成" : "ログイン"}</button>
