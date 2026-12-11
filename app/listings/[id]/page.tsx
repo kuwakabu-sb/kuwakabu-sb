@@ -53,6 +53,14 @@ export default function ListingDetailPage() {
         if (error) throw error;
         if (active) {
           setItem(data as Listing);
+          try {
+            const storageKey = "kuwakabu_sb_recently_viewed_v1";
+            const current = JSON.parse(window.localStorage.getItem(storageKey) || "[]");
+            const ids = Array.isArray(current) ? current.filter((id): id is string => typeof id === "string") : [];
+            window.localStorage.setItem(storageKey, JSON.stringify([params.id, ...ids.filter(id => id !== params.id)].slice(0, 12)));
+          } catch {
+            // Browsing history is optional; the listing page should work if storage is unavailable.
+          }
           setUserId(user?.id ?? "");
           if (user) {
             const { data: ownExchangeItems } = await supabase.from("listings").select("id,title,photo_url").eq("seller_id", user.id).eq("status", "approved").in("listing_type", ["trade", "both"]).order("created_at", { ascending: false });
