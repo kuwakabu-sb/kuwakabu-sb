@@ -116,7 +116,7 @@ export default function Home() {
           email: email.trim(),
           password,
           options: {
-            data: { nickname: nickname.trim(), accepted_terms_version: "2026-12-11" },
+            data: { nickname: nickname.trim(), accepted_terms_version: "2026-12-11-5pct" },
             emailRedirectTo: `${window.location.origin}/auth/callback?next=/mypage`,
           },
         });
@@ -220,7 +220,7 @@ export default function Home() {
         <p className="muted">{mode === "signup" ? "アカウントを作成してマーケットに参加しましょう。" : "登録したメールアドレスでログインしてください。"}</p>
         <form onSubmit={handleAuth}>
           {mode === "signup" && <label>ニックネーム<input required value={nickname} onChange={(e) => setNickname(e.target.value)} placeholder="例：クワカブ太郎" maxLength={24} /></label>}
-          {mode === "signup" && <label className="terms-consent"><input type="checkbox" checked={acceptedTerms} onChange={(e) => setAcceptedTerms(e.target.checked)} /> <span><Link href="/terms" target="_blank">利用規約</Link>を確認し、運営手数料（売買成立時は売上の3％、現金差額ありの交換は差額の3％、送料は対象外）を含む内容に同意します。</span></label>}
+          {mode === "signup" && <label className="terms-consent"><input type="checkbox" checked={acceptedTerms} onChange={(e) => setAcceptedTerms(e.target.checked)} /> <span><Link href="/terms" target="_blank">利用規約</Link>を確認し、運営手数料（売買成立時は売上の5％、現金差額ありの交換は差額の5％、送料は対象外）を含む内容に同意します。</span></label>}
           <label>メールアドレス<input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="メールアドレス" /></label>
           <label>パスワード<input required type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="6文字以上" /></label>
           <button className="button gold full" disabled={busy}>{busy ? "処理中..." : mode === "signup" ? "アカウントを作成" : "ログイン"}</button>
