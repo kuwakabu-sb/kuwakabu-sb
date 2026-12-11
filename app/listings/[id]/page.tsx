@@ -239,7 +239,7 @@ export default function ListingDetailPage() {
               <p className="muted">出品者が出品時に選択した対応可能な方法です。取引成立前に支払い方法・支払時期・送料を必ず相談してください。</p>
               <div className="payment-method-options"><strong>出品者が選択した方法</strong>{(item.payment_methods?.length ? item.payment_methods : ["要相談"]).map(method=><span className="payment-method-chip" key={method}>{method}</span>)}</div>
               <p className="form-hint">クワカブSBは代金を受領・預かり・分配しません。支払い条件に双方が合意してから取引を進めてください。個人向け送金サービスの個人間送金が商品代金の受け取りに使えるとは限りません。利用するサービスの規約を確認し、認められた方法を選んでください。安全性やアカウント停止がないことは保証されません。</p>
-              {userId !== item.seller_id && item.listing_type !== "trade" && item.price !== null && <div className="inquiry-panel">
+              {userId !== item.seller_id && <div className="inquiry-panel">
                 <h3>購入申請</h3>
                 {!userId ? <p className="form-hint">購入申請・購入条件の相談にはログインが必要です。<Link href="/">ログインはこちら</Link></p> : item.payment_methods?.includes("代金引換") ? <>
                   <p className="form-hint">この出品は代金引換を選択しています。購入申請を送ると出品者の承認待ちになります。申請だけでは支払い・配送の手配は行われません。代金引換の利用契約や集金方法は、出品者が配送会社に確認してください。</p>
