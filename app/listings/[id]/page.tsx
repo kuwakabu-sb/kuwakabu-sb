@@ -201,8 +201,8 @@ export default function ListingDetailPage() {
             {item.listing_type !== "sale" && <section className="inquiry-panel">
               <h2>交換希望条件</h2><p className="detail-description">{item.trade_want}</p>
               <p className="form-hint">現在の交換希望者：{exchangeCount}人</p>
-              {item.allow_cash_difference && <p className="form-hint">差額の現金調整も相談可能です。差額が発生する場合、運営手数料は差額の5％です。</p>}
-              <p className="form-hint">商品同士だけの交換は運営手数料0円。送料は原則としてお互いが自分の発送分を負担します。</p>
+              {item.allow_cash_difference && <p className="form-hint">差額の現金調整も相談可能です。現在は無料期間中のため、差額が発生しても運営手数料は0円です。</p>}
+              <p className="form-hint">無料期間中は交換の運営手数料は0円です。送料は原則としてお互いが自分の発送分を負担します。</p>
               {userId === item.seller_id && <div className="inquiry-panel"><h3>交換希望者</h3><p className="muted">現在 {exchangeCount} 人が交換を希望しています。</p><Link className="button gold" href={`/exchange/${item.id}/applicants`}>希望者を比較して選ぶ</Link></div>}
               {userId !== item.seller_id && (!userId ? <div className="inquiry-panel"><p>交換申請にはログインが必要です。</p><Link className="button gold" href="/">トップページでログイン</Link></div> :
                 myExchangeListings.length === 0 ? <p className="form-hint">交換申請には、先に自分の商品を出品して審査承認を受けてください。</p> :
@@ -225,7 +225,7 @@ export default function ListingDetailPage() {
                   <option value="cod">代金引換（配送会社の集金機能・未接続）</option>
                 </select>
               </label>
-              <p className="form-hint">商品価格：¥{item.price.toLocaleString("ja-JP")} ／ 運営手数料の計算参考額：¥{Math.round(item.price * 0.05).toLocaleString("ja-JP")}（商品価格の5％・送料別・別途精算）</p>
+              <p className="form-hint">商品価格：¥{item.price.toLocaleString("ja-JP")} ／ 運営手数料：0円（無料期間中）</p>
               <p className="form-hint">PayPayは加盟店審査・決済API接続・入金確認が完了していないため現在利用できません。代金引換も配送会社の集金API未接続のため、注文申請だけでは支払いは発生しません。</p>
               {!userId && <p className="form-hint">購入申請にはログインが必要です。</p>}
               <button className="button gold full" type="button" onClick={createOrder} disabled={purchaseBusy || !userId}>
