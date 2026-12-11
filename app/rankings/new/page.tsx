@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import type { FormEvent } from "react";
 import { createClient } from "../../../client";
 
 export default function NewRankingRecordPage() {
@@ -10,7 +11,7 @@ export default function NewRankingRecordPage() {
   const [photo,setPhoto]=useState<File|null>(null); const [measurementVisible,setMeasurementVisible]=useState(false);
   const [busy,setBusy]=useState(false); const [message,setMessage]=useState("");
 
-  async function submit(e:React.FormEvent<HTMLFormElement>) {
+  async function submit(e:FormEvent<HTMLFormElement>) {
     e.preventDefault(); setBusy(true); setMessage("");
     try {
       const supabase=createClient(); const {data:{user},error:authError}=await supabase.auth.getUser();
