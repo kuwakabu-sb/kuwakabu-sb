@@ -120,10 +120,10 @@ export default function ExchangeChatPage() {
         </div>
         <p className="form-hint">交換品の補足：{request.offer_description}</p>
         <p className="form-hint">差額提案：{request.cash_from_requester>0 ? `交換希望者から出品者へ ¥${request.cash_from_requester.toLocaleString("ja-JP")}` : request.cash_from_owner>0 ? `出品者から交換希望者へ ¥${request.cash_from_owner.toLocaleString("ja-JP")}` : "現金差額なし"}</p>
-        {(request.cash_from_requester>0||request.cash_from_owner>0)&&<p className="form-hint">差額5％の運営手数料目安：¥{Math.round(Math.max(request.cash_from_requester,request.cash_from_owner)*0.05).toLocaleString("ja-JP")}（差額を支払う側の負担）。現在は手数料の記録のみで、自動徴収は未実装です。支払い方法は当事者間で確認してください。</p>}
+        {(request.cash_from_requester>0||request.cash_from_owner>0)&&<p className="form-hint">現在は無料期間中のため、現金差額がある交換でも運営手数料は0円です。</p>}
         <div className="inquiry-panel"><h3>発送と手数料のルール</h3>
-          <p className="muted">送料は原則として、お互いが自分の発送分を負担します。送料は運営手数料の計算に含めません。</p>
-          <p className="muted">商品同士だけの交換は手数料0円。現金差額がある場合は差額の5％が運営手数料です。</p></div>
+          <p className="muted">送料は原則として、お互いが自分の発送分を負担します。</p>
+          <p className="muted">無料期間中は、商品同士の交換・現金差額のある交換ともに運営手数料0円です。</p></div>
       </section>
       <section className="inbox-section">
         <div className="section-heading"><div><p className="eyebrow">PRIVATE MESSAGES</p><h2>メッセージ</h2></div><span className="muted">新着メッセージは自動で反映されます</span><button className="button outline" onClick={()=>load()}>再読み込み</button></div>
