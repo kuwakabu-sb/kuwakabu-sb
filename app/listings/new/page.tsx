@@ -11,6 +11,7 @@ export default function NewListingPage() {
   const [tradeWant,setTradeWant]=useState(""); const [allowCashDifference,setAllowCashDifference]=useState(false);
   const [species,setSpecies]=useState(""); const [price,setPrice]=useState("");
   const [paymentMethods,setPaymentMethods]=useState<string[]>(["要相談"]);
+  const [shippingMethods,setShippingMethods]=useState<string[]>(["要相談"]);
   const [description,setDescription]=useState(""); const [photos,setPhotos]=useState<File[]>([]);
   const [photoPreviews,setPhotoPreviews]=useState<string[]>([]);
   const [busy,setBusy]=useState(false); const [message,setMessage]=useState("");
@@ -36,6 +37,7 @@ export default function NewListingPage() {
       if (listingType !== "sale" && (tradeWant.trim().length < 5 || tradeWant.trim().length > 1000)) throw new Error("交換希望条件は空白を除いて5〜1000文字で入力してください。");
       if (photos.length === 0) throw new Error("商品写真を1枚以上選択してください。");
       if (listingType !== "trade" && paymentMethods.length === 0) throw new Error("支払い方法を1つ以上選択してください。");
+      if (shippingMethods.length === 0) throw new Error("発送方法を1つ以上選択してください。");
       if (photos.length > 5) throw new Error("写真は最大5枚までです。");
       if (listingType !== "sale" && tradeWant.trim().length < 5) throw new Error("交換希望条件を5文字以上で入力してください。");
       if (listingType !== "trade") { const amount = Number(price); if (!price || !Number.isInteger(amount) || amount < 1 || amount > 99999999) throw new Error("販売価格は1〜99,999,999円の整数で入力してください。"); }
@@ -61,12 +63,12 @@ export default function NewListingPage() {
       const {data:createdListing,error:insertError}=await supabase.from("listings").insert({
         id:attemptedListingId,seller_id:user.id,title:title.trim(),category,species:species.trim()||null,
         price:listingType === "trade" ? null : Number(price),description:description.trim(),photo_url:publicUrl,photo_urls:photoUrls,
-        listing_type:listingType,trade_want:listingType === "sale" ? null : tradeWant.trim(),allow_cash_difference:listingType !== "sale" && allowCashDifference,payment_methods:listingType === "trade" ? [] : paymentMethods
+        listing_type:listingType,trade_want:listingType === "sale" ? null : tradeWant.trim(),allow_cash_difference:listingType !== "sale" && allowCashDifference,payment_methods:listingType === "trade" ? [] : paymentMethods,shipping_methods:shippingMethods
       }).select("status").single();
       if(insertError) throw insertError;
       listingCreated = true;
       setMessage(createdListing?.status === "approved" ? "出品が完了しました。商品一覧に公開されています。" : "出品を受け付けました。価格などの確認が必要なため、管理者の確認後に公開されます。");
-      setTitle("");setSpecies("");setPrice("");setPaymentMethods(["要相談"]);setDescription("");setPhotos([]);setTradeWant("");setListingType("sale");setAllowCashDifference(false);
+      setTitle("");setSpecies("");setPrice("");setPaymentMethods(["要相談"]);setShippingMethods(["要相談"]);setDescription("");setPhotos([]);setTradeWant("");setListingType("sale");setAllowCashDifference(false);
       const input=document.getElementById("listing-photo") as HTMLInputElement|null;
       if(input) input.value="";
     } catch(err) {
@@ -101,6 +103,7 @@ export default function NewListingPage() {
       <label>カテゴリ<select value={category} onChange={e=>setCategory(e.target.value)}><option>クワガタ</option><option>カブトムシ</option><option>幼虫</option><option>用品</option></select></label>
       <label>種類・産地・血統など<input value={species} onChange={e=>setSpecies(e.target.value)} maxLength={120} placeholder="例：アチェ産 CBF1"/></label>
       <label>取引方法<select value={listingType} onChange={e=>setListingType(e.target.value as "sale"|"trade"|"both")}><option value="sale">販売のみ</option><option value="trade">交換のみ</option><option value="both">販売・交換どちらも可</option></select></label>
+      <fieldset className="payment-method-options"><legend>対応できる発送方法（必須）</legend>{["ゆうパック","ゆうパケット・ゆうパケットプラス","レターパック","定形外郵便","ヤマト運輸（宅急便）","佐川急便","手渡し","その他（事前相談）","要相談"].map(method=><label className="checkbox-label" key={method}><input type="checkbox" checked={shippingMethods.includes(method)} onChange={e=>setShippingMethods(current=>e.target.checked?[...current.filter(value=>value!=="要相談"),method]:current.filter(value=>value!==method))}/>{method}</label>)}<small>実際に発送できる方法だけ選択してください。生体の種類・季節・配送会社の規約により利用できない場合があります。送料や発送日も取引成立前に相談してください。</small></fieldset>
       {listingType !== "trade" && <><label>販売価格（円）<input required type="number" min="1" max="99999999" step="1" value={price} onChange={e=>setPrice(e.target.value)} placeholder="例：5000"/></label><fieldset className="payment-method-options"><legend>対応できる支払い方法（必須）</legend>{["銀行振込","代金引換","現金手渡し","その他（事前相談）","要相談"].map(method=><label className="checkbox-label" key={method}><input type="checkbox" checked={paymentMethods.includes(method)} onChange={e=>setPaymentMethods(current=>e.target.checked?[...current.filter(value=>value!=="要相談"),method]:current.filter(value=>value!==method))}/>{method}</label>)}<small>購入者が取引成立前に確認できるよう、実際に対応できる方法だけ選んでください。PayPayなどの送金サービスは、商品代金の受け取りに使える正式な契約・規約を確認してから選択肢に追加します。</small></fieldset>}
       {listingType !== "sale" && <><label>交換希望条件<textarea required minLength={5} maxLength={1000} rows={4} value={tradeWant} onChange={e=>setTradeWant(e.target.value)} placeholder="例：スマトラオオヒラタ大型血統の成虫、サイズ90mm以上を希望"/></label><label className="checkbox-label"><input type="checkbox" checked={allowCashDifference} onChange={e=>setAllowCashDifference(e.target.checked)}/> 差額の現金調整も相談可能</label></>}
       <label>商品説明<textarea required minLength={10} maxLength={3000} rows={6} value={description} onChange={e=>setDescription(e.target.value)} placeholder="サイズ、羽化日、状態、発送方法などを記入してください。"/></label>
