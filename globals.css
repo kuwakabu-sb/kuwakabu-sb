@@ -102,3 +102,15 @@ footer{display:flex;gap:18px;flex-wrap:wrap;border-color:#e2e8ed;color:#7b8794}
   .listing-info h2{font-size:11px}
   .listing-info strong{font-size:12px}
 }
+
+
+/* KUWAKABU SB free-period promotion */
+.free-period-banner{margin:26px 0 8px;padding:28px 30px;border:1px solid #d8c18a;border-radius:18px;background:linear-gradient(135deg,#171b1d,#252a2b);color:#fff;text-align:center;box-shadow:0 12px 30px #10182812}
+.free-period-kicker{font-size:11px;letter-spacing:.18em;color:#e0c47f;font-weight:800}
+.free-period-banner h2{margin:10px 0;font-size:clamp(20px,3vw,30px);line-height:1.45;color:#fff}
+.free-period-banner h2 strong{color:#f2d58d;font-size:1.35em;white-space:nowrap}
+.free-period-banner p{margin:8px auto 16px;max-width:720px;color:#f1f3f4;line-height:1.8}
+.free-period-points{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin:14px 0}
+.free-period-points span{padding:7px 12px;border:1px solid #b89c5e;border-radius:999px;color:#f4dfaa;font-size:13px;font-weight:700}
+.free-period-banner small{display:block;max-width:850px;margin:12px auto 0;color:#c6cbd0;font-size:11px;line-height:1.7}
+@media(max-width:650px){.free-period-banner{padding:22px 16px;margin-top:18px}.free-period-banner h2{font-size:20px}.free-period-points{gap:6px}.free-period-points span{font-size:11px;padding:6px 9px}}
