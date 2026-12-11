@@ -374,7 +374,7 @@ export default function MyPage() {
           <h2>運営手数料：{feesPaused ? "現在0％" : `${feeRateBasisPoints / 100}％`}</h2>
           {feesPaused
             ? <p className="form-hint">無料期間中の売買・交換に運営手数料はかかりません。未払い手数料を理由に新しい出品・購入・交換を制限することもありません。</p>
-            : <p className="form-hint">売買は商品代金（送料除外）の${feeRateBasisPoints / 100}％、現金差額のある交換は差額の${feeRateBasisPoints / 100}％、商品同士のみの交換は0円です。この料率の規約に同意するまで、手数料対象の取引完了はできません。</p>}
+            : <p className="form-hint">売買は商品代金（送料除外）の{feeRateBasisPoints / 100}％、現金差額のある交換は差額の{feeRateBasisPoints / 100}％、商品同士のみの交換は0円です。この料率の規約に同意するまで、手数料対象の取引完了はできません。</p>}
         </section>
         <section className="inbox-section">
           <div className="section-heading"><div><p className="eyebrow">MY ORDERS</p><h2>注文・購入履歴</h2></div><span className="muted">{orders.length} 件</span></div>
