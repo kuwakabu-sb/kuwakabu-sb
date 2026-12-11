@@ -52,7 +52,7 @@ export async function POST(request: Request) {
     // PayPay remains unavailable until merchant onboarding, verified checkout,
     // payment status handling, and marketplace settlement are approved.
     if (body.paymentMethod === "paypay") {
-      return json({ error: "PayPay決済は現在準備中です。実際の決済接続が完了するまで選択できません。着払いを選択してください。" }, 409);
+      return json({ error: "PayPay決済は現在準備中です。実際の決済接続が完了するまで選択できません。代金引換を選択してください。" }, 409);
     }
     if (body.buyerNote !== undefined && body.buyerNote !== null &&
         (typeof body.buyerNote !== "string" || body.buyerNote.trim().length > 1000)) {
