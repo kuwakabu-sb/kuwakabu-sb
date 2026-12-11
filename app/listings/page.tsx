@@ -13,7 +13,8 @@ type Listing = {
   description: string;
   photo_url: string;
   created_at: string;
-  listing_type: "sale" | "trade" | "both";\n  payment_methods?: string[] | null;
+  listing_type: "sale" | "trade" | "both";
+  payment_methods?: string[] | null;
 };
 
 const PAGE_SIZE = 500;
