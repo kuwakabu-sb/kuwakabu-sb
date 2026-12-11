@@ -1,3 +1,15 @@
+-- Live-listing death-on-arrival terms. Existing rows remain "not_specified"
+-- so buyers can identify legacy listings whose seller did not record a policy.
+alter table public.listings
+  add column if not exists dead_on_arrival_policy text not null default 'not_specified';
+alter table public.listings
+  add column if not exists dead_on_arrival_details text;
+alter table public.listings
+  drop constraint if exists listings_dead_on_arrival_policy_check;
+alter table public.listings
+  add constraint listings_dead_on_arrival_policy_check
+  check (dead_on_arrival_policy in ('not_specified', 'guarantee', 'no_guarantee'));
+
 -- KUWAKABU SB: buyer-to-seller inquiries.
 -- This feature sends private messages only; it does not process payments or confirm purchases.
 create table if not exists public.listing_inquiries (
