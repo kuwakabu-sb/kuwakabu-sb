@@ -356,7 +356,7 @@ export default function MyPage() {
       <section className="page-heading"><p className="eyebrow">MY ACCOUNT</p><h1>マイページ</h1><p className="muted">会員情報・出品状況・お問い合わせ・交換の連絡を確認できます。</p></section>
       {loading ? <p className="muted">読み込み中...</p> : <>
         <section className="auth-card profile-card">
-          <p className="eyebrow">ACCOUNT</p><h2>{nickname} さん</h2>{isAdmin && <p className="listing-category" aria-label="運営者アカウント">運営者</p>}
+          <p className="eyebrow">ACCOUNT</p><h2>{nickname} さん</h2>{isAdmin && <p className="listing-category" aria-label="運営者アカウント" style={{ color: "#D4AF37", fontWeight: 700 }}>運営者</p>}
           <div className="profile-line"><span>メールアドレス</span><b>{email}</b></div>
           <div className="actions"><Link className="button gold" href="/listings/new">商品を出品する</Link><button className="button outline" onClick={signOut} disabled={busy}>{busy ? "処理中..." : "ログアウト"}</button></div>
         </section>
