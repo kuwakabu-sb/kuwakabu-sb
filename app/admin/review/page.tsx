@@ -142,7 +142,7 @@ export default function AdminReviewPage() {
       <section className="inbox-section">
         <div className="section-heading"><div><p className="eyebrow">PRICE ALERTS</p><h2>価格異常アラート</h2></div><span className="muted">{alerts.filter(a => a.status === "open").length} 件未対応</span></div>
         {alerts.length === 0 ? <p className="muted">価格アラートはありません。50万円以上、または同カテゴリの掲載価格中央値から大きく外れた商品が通知されます。</p> :
-          <div className="inquiry-list">{alerts.map(a => <article className="inquiry-card" key={a.id}><div className="inquiry-meta"><b>価格確認</b><span className="muted">{new Date(a.created_at).toLocaleString("ja-JP")}</span></div><p>{a.message}</p>{a.listing_id && <Link href={`/listings/${a.listing_id}`}>対象商品を確認</Link>}{a.status === "open" && <button className="button outline" onClick={() => updateAlert(a.id)}>確認済みにする</button>}</article>; })}</div>}
+          <div className="inquiry-list">{alerts.map(a => <article className="inquiry-card" key={a.id}><div className="inquiry-meta"><b>価格確認</b><span className="muted">{new Date(a.created_at).toLocaleString("ja-JP")}</span></div><p>{a.message}</p>{a.listing_id && <Link href={`/listings/${a.listing_id}`}>対象商品を確認</Link>}{a.status === "open" && <button className="button outline" onClick={() => updateAlert(a.id)}>確認済みにする</button>}</article>)}</div>}
       </section>
       <section className="inbox-section">
         <div className="section-heading"><div><p className="eyebrow">USER REPORTS</p><h2>商品通報</h2></div><span className="muted">{reports.filter(r => r.status === "open").length} 件未対応</span></div>
