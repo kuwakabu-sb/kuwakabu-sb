@@ -53,6 +53,7 @@ export default function Home() {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("signup");
   const [showAuth, setShowAuth] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [nickname, setNickname] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -65,6 +66,21 @@ export default function Home() {
   const [recentViewedListings, setRecentViewedListings] = useState<PreviewListing[]>([]);
   const [marketLoading, setMarketLoading] = useState(true);
   const [marketError, setMarketError] = useState("");
+
+  useEffect(() => {
+    const supabase = createClient();
+    let active = true;
+    void supabase.auth.getUser().then(({ data }) => {
+      if (active) setIsLoggedIn(Boolean(data.user));
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (active) setIsLoggedIn(Boolean(session?.user));
+    });
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
 
   useEffect(() => {
     const authStatus = new URLSearchParams(window.location.search).get("auth");
@@ -221,7 +237,7 @@ export default function Home() {
     <main><div className="shell">
       <header className="topbar">
         <a className="brand" href="#"><span className="mark">K</span><span>KUWAKABU <b>SB</b></span></a>
-        <nav><a href="#market">商品を探す</a><Link href="/exchange">交換広場</Link><a href="#about">サービス案内</a><Link href="/mypage">マイページ</Link><button className="button outline nav-button" onClick={() => { setMode("login"); setShowAuth(true); }}>ログイン</button></nav>
+        <nav><a href="#market">商品を探す</a><Link href="/exchange">交換広場</Link><a href="#about">サービス案内</a><Link href="/mypage">マイページ</Link><button className="button outline nav-button" onClick={() => { if (isLoggedIn) router.push("/mypage"); else { setMode("login"); setShowAuth(true); } }}>{isLoggedIn ? "マイページ" : "ログイン"}</button></nav>
       </header>
       <section className="hero">
         <p className="eyebrow">KUWAKABU SELL &amp; BUY</p>
