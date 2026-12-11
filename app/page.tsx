@@ -129,6 +129,10 @@ export default function Home() {
       setMessage("ニックネームを入力してください。");
       return;
     }
+    if (mode === "signup" && password.length < 12) {
+      setMessage("新規登録のパスワードは12文字以上にしてください。ほかのサービスと同じパスワードは使わないでください。");
+      return;
+    }
     if (mode === "signup" && !acceptedTerms) {
       setMessage("利用規約を確認し、同意してください。");
       return;
@@ -257,7 +261,7 @@ export default function Home() {
           {mode === "signup" && <label>ニックネーム<input required value={nickname} onChange={(e) => setNickname(e.target.value)} placeholder="例：クワカブ太郎" maxLength={24} /></label>}
           {mode === "signup" && <label className="terms-consent"><input type="checkbox" checked={acceptedTerms} onChange={(e) => setAcceptedTerms(e.target.checked)} /> <span><Link href="/terms" target="_blank">利用規約</Link>を確認し、現在の運営手数料は0％です。将来5％の手数料を導入する場合は、事前にお知らせし、同意後の取引から適用します。</span></label>}
           <label>メールアドレス<input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="メールアドレス" /></label>
-          <label>パスワード<input required type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="6文字以上" /></label>
+          <label>パスワード<input required type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} minLength={mode === "signup" ? 12 : 6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={mode === "signup" ? "12文字以上（使い回し不可）" : "パスワードを入力"} /></label>
           <button className="button gold full" disabled={busy}>{busy ? "処理中..." : mode === "signup" ? "アカウントを作成" : "ログイン"}</button>
         </form>
         <button type="button" className="button outline full" disabled={busy || !email.trim()} onClick={resendConfirmation}>確認メールを再送する</button>
