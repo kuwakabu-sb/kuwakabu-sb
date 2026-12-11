@@ -241,7 +241,7 @@ export default function ListingDetailPage() {
               <p className="form-hint">クワカブSBは代金を受領・預かり・分配しません。支払い条件に双方が合意してから取引を進めてください。個人向け送金サービスの個人間送金が商品代金の受け取りに使えるとは限りません。利用するサービスの規約を確認し、認められた方法を選んでください。安全性やアカウント停止がないことは保証されません。</p>
               {userId !== item.seller_id && item.listing_type !== "trade" && item.price !== null && <div className="inquiry-panel">
                 <h3>購入申請</h3>
-                {item.payment_methods?.includes("代金引換") ? <>
+                {!userId ? <p className="form-hint">購入申請・購入条件の相談にはログインが必要です。<Link href="/">ログインはこちら</Link></p> : item.payment_methods?.includes("代金引換") ? <>
                   <p className="form-hint">この出品は代金引換を選択しています。購入申請を送ると出品者の承認待ちになります。申請だけでは支払い・配送の手配は行われません。代金引換の利用契約や集金方法は、出品者が配送会社に確認してください。</p>
                   <label>出品者へのメモ（任意）<textarea rows={3} maxLength={1000} value={buyerNote} onChange={e => setBuyerNote(e.target.value)} placeholder="発送希望日や確認したいことなど"/></label>
                   <button type="button" className="button gold full" disabled={orderBusy} onClick={() => void createPurchaseRequest()}>{orderBusy ? "申請中..." : "代金引換で購入申請する"}</button>
