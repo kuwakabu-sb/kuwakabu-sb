@@ -48,7 +48,7 @@ export default function RankingsPage() {
   }
 
   return <main className="shell page-shell">
-    <header className="topbar"><Link className="brand" href="/"><span className="mark">K</span><span>KUWAKABU <b>SB</b></span></Link><nav><Link href="/listings">商品一覧</Link><Link href="/rankings/new">飼育個体を登録</Link><Link href="/mypage">マイページ</Link></nav></header>
+    <header className="topbar"><Link className="brand" href="/"><span className="mark">K</span><span>KUWAKABU <b>SB</b></span></Link><nav><Link href="/listings">商品一覧</Link><Link href="/rankings/new">飼育個体を登録</Link><Link href="/mypage">マイページ</Link>{userId === "b493159a-2749-4fba-a062-b2bdde68a47c" && <Link href="/rankings/admin">運営管理</Link>}</nav></header>
     <section className="page-heading"><p className="eyebrow">BEETLE SIZE RANKING</p><h1>種類別サイズランキング</h1><p className="muted">出品していない飼育個体も参加できます。同じ種類・性別の中で大きい順に表示します。</p><Link className="button gold" href="/rankings/new">飼育個体を登録する</Link></section>
     <section className="inbox-section">
       <div className="actions">
