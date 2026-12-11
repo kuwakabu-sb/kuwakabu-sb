@@ -142,7 +142,7 @@ export default function Home() {
           email: email.trim(),
           password,
           options: {
-            data: { nickname: nickname.trim(), accepted_terms_version: "2026-12-11-0pct" },
+            data: { nickname: nickname.trim(), accepted_terms_version: "2026-12-11-5pct" },
             emailRedirectTo: `${window.location.origin}/auth/callback?next=/mypage`,
           },
         });
