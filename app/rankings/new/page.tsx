@@ -39,7 +39,7 @@ export default function NewRankingRecordPage() {
     <form className="listing-form" onSubmit={submit}>
       <label>種類<input required maxLength={120} value={species} onChange={e=>setSpecies(e.target.value)} placeholder="例：スマトラオオヒラタクワガタ"/></label>
       <label>性別<select value={sex} onChange={e=>setSex(e.target.value as "male"|"female")}><option value="male">オス</option><option value="female">メス</option></select></label>
-      <label>サイズ（mm）<input required type="number" min="0.01" max="1000" step="0.01" value={size} onChange={e=>setSize(e.target.value)} placeholder="例：105.0"/></label>
+      <label>大きさ（mm）<input required type="number" min="0.01" max="1000" step="0.01" value={size} onChange={e=>setSize(e.target.value)} placeholder="例：105.0"/></label>
       <label>産地（任意）<input maxLength={120} value={origin} onChange={e=>setOrigin(e.target.value)} placeholder="例：アチェ"/></label>
       <label>血統（任意）<input maxLength={120} value={bloodline} onChange={e=>setBloodline(e.target.value)} placeholder="例：大型血統"/></label>
       <label>ノギス・目盛りが確認できる測定写真（必須）<input id="ranking-photo" required type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setPhoto(e.target.files?.[0]??null)}/></label>
