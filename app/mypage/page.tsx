@@ -57,15 +57,19 @@ export default function MyPage() {
   const [feePaymentReferences, setFeePaymentReferences] = useState<Record<string, string>>({});
   const [feeReportBusy, setFeeReportBusy] = useState<string | null>(null);
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [termsVersion, setTermsVersion] = useState("2026-12-11-0pct");
+  const [feesPaused, setFeesPaused] = useState(true);
+  const [feeRateBasisPoints, setFeeRateBasisPoints] = useState(500);
   const [termsBusy, setTermsBusy] = useState(false);
   const [message, setMessage] = useState("");
 
   async function acceptCurrentTerms() {
-    if (!window.confirm("無料期間中の利用規約を確認し、同意しますか？")) return;
+    const consentLabel = feesPaused ? "無料期間中（運営手数料0％）の利用規約" : `運営手数料${feeRateBasisPoints / 100}％再開後の利用規約`;
+    if (!window.confirm(`${consentLabel}を確認し、同意しますか？`)) return;
     setTermsBusy(true);
     setMessage("");
     try {
-      const { error } = await createClient().rpc("accept_current_terms", { p_terms_version: "2026-12-11-0pct" });
+      const { error } = await createClient().rpc("accept_current_terms", { p_terms_version: termsVersion });
       if (error) throw error;
       setTermsAccepted(true);
       setMessage("利用規約への同意を記録しました。");
@@ -148,8 +152,21 @@ export default function MyPage() {
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError) throw authError;
     if (!user) { router.replace("/"); return; }
+    let currentTermsVersion = "2026-12-11-0pct";
+    const { data: feePolicyData, error: feePolicyError } = await supabase.rpc("get_current_platform_fee_policy");
+    if (feePolicyError) {
+      setMessage("現在の運営手数料ルールを確認できませんでした。ページを再読み込みしてください。");
+    } else {
+      const policy = Array.isArray(feePolicyData) ? feePolicyData[0] : feePolicyData;
+      if (policy?.terms_version) {
+        currentTermsVersion = policy.terms_version;
+        setTermsVersion(policy.terms_version);
+        setFeesPaused(Boolean(policy.fees_paused));
+        setFeeRateBasisPoints(Number(policy.fee_rate_basis_points) || 500);
+      }
+    }
     const { data: termsAcceptance, error: termsAcceptanceError } = await supabase.from("terms_acceptances")
-      .select("id").eq("user_id", user.id).eq("terms_version", "2026-12-11-0pct").maybeSingle();
+      .select("id").eq("user_id", user.id).eq("terms_version", currentTermsVersion).maybeSingle();
     if (termsAcceptanceError) setMessage("利用規約への同意状況を確認できませんでした。ページを再読み込みしてください。");
     else setTermsAccepted(Boolean(termsAcceptance));
     const { data: feeData, error: feeError } = await supabase.from("platform_fee_ledger")
@@ -346,17 +363,18 @@ export default function MyPage() {
         <section className="auth-card" aria-labelledby="terms-acceptance-heading">
           <p className="eyebrow">TERMS ACCEPTANCE</p>
           <h2 id="terms-acceptance-heading">運営手数料ルールの同意状況</h2>
-          {termsAccepted ? <p className="form-hint">無料期間中の利用規約への同意を記録済みです。</p> : <>
-            <p className="form-hint">現在は無料期間中です。売買・交換ともに運営手数料は0％で、運営への支払いはありません。</p>
+          {termsAccepted ? <p className="form-hint">{feesPaused ? "無料期間中（0％）の利用規約への同意を記録済みです。" : `運営手数料${feeRateBasisPoints / 100}％の現行規約への同意を記録済みです。`}</p> : <>
+            <p className="form-hint">{feesPaused ? "現在は無料期間中です。売買・交換ともに運営手数料は0％で、運営への支払いはありません。" : `運営手数料${feeRateBasisPoints / 100}％の再開後ルールへの同意が必要です。同意するまで手数料対象の取引完了はできません。`}</p>
             <Link className="button outline" href="/terms">利用規約を確認する</Link>
-            <button className="button gold" disabled={termsBusy} onClick={() => void acceptCurrentTerms()}>{termsBusy ? "記録中..." : "規約を確認して同意する"}</button>
+            <button className="button gold" disabled={termsBusy} onClick={() => void acceptCurrentTerms()}>{termsBusy ? "記録中..." : feesPaused ? "無料期間中の規約に同意する" : "手数料再開後の規約に同意する"}</button>
           </>}
         </section>
-        <section className="auth-card" aria-label="無料期間">
+        <section className="auth-card" aria-label="運営手数料">
           <p className="eyebrow">PLATFORM FEES</p>
-          <h2>運営手数料：現在0％</h2>
-          <p className="form-hint">無料期間中の売買・交換に運営手数料はかかりません。未払い手数料を理由に新しい出品・購入・交換を制限することもありません。</p>
-          <p className="form-hint">将来5％に戻す場合は、事前告知と利用者の同意を行い、再開日以降の取引だけを対象にします。</p>
+          <h2>運営手数料：{feesPaused ? "現在0％" : `${feeRateBasisPoints / 100}％`}</h2>
+          {feesPaused
+            ? <p className="form-hint">無料期間中の売買・交換に運営手数料はかかりません。未払い手数料を理由に新しい出品・購入・交換を制限することもありません。</p>
+            : <p className="form-hint">売買は商品代金（送料除外）の5％、現金差額のある交換は差額の5％、商品同士のみの交換は0円です。5％規約に同意するまで、手数料対象の取引完了はできません。</p>}
         </section>
         <section className="inbox-section">
           <div className="section-heading"><div><p className="eyebrow">MY ORDERS</p><h2>注文・購入履歴</h2></div><span className="muted">{orders.length} 件</span></div>
