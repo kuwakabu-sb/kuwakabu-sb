@@ -10,14 +10,14 @@
 
 - GitHub `main` にはPayPay DBガード・Netlify移行設定・README/公開前チェックリストの修正を反映済み。最新のアプリ実行コードの本番反映確認と、最新コミットのCI結果は別項目として追跡する。DB migration `20261210233250_block_unintegrated_paypay_order_rpc.sql` と `20261211003709_prevent_seller_manual_sale_status_bypass.sql` は本番Supabaseへ適用し、Git管理済み。後者では出品者がDB/APIを直接呼んで `approved` から `sold` へ変更する抜け道をDBトリガーで拒否し、注文完了処理だけが売却済みへ進めるようにした。
 - Supabase本番DBへ手数料支払い報告RPC、規約同意監査テーブル/認証トリガー、既存会員向け同意RPC、手数料支払者の規約同意チェックを適用済み。新規登録トリガーは `AFTER INSERT` で規約バージョンがない登録を拒否する。既存会員はマイページから現行規約を確認して同意でき、売買の出品者・差額交換の支払者が同意していない場合は手数料対象取引の完了をDBで拒否する。
-- 過去のVercel Productionビルドには `app/admin/fees/page.tsx` と `app/mypage/page.tsx` のTSX構文エラーによる失敗があったが、後続修正で解消。2026-12-11時点で確認できる最新のVercel Productionデプロイは `dpl_CjuZSKDjY6x7fApJgrsH8ug9Fozp`、状態 `READY`、コミット `64f49a59e9c6fd703d6e3c5413405c0a0a4b889e`（公開前チェックリスト更新）。GitHub `main` の最新アプリコードコミットは `80269cb63c0029d1b7423e72c686b69b000940e5`（利用規約・代金引換表示の更新）。この後続アプリコードはVercel Productionに未反映。最新DBガードmigrationは本番Supabaseへ適用済み。Netlify移行も未実施。
+- 過去のVercel Productionビルドには `app/admin/fees/page.tsx` と `app/mypage/page.tsx` のTSX構文エラーによる失敗があったが、後続修正で解消。2026-12-11時点で確認できる最新のVercel Productionデプロイは `dpl_CjuZSKDjY6x7fApJgrsH8ug9Fozp`、状態 `READY`、コミット `64f49a59e9c6fd703d6e3c5413405c0a0a4b889e`（公開前チェックリスト更新）。GitHub `main` の最新アプリコードコミットは `9bb5e7ec0a7c99d7d703349a587f338805b23c6b`（APIの支払い方式エラー文言を「代金引換」に統一）。この後続アプリコードはVercel Productionに未反映。追加migration `20261211034621_align_cod_payment_method_error_wording` は本番Supabaseへ適用し、同じバージョン名のファイルをGitHubに登録済み。DBのPayPay拒否メッセージもUIと同じ「代金引換」に統一した。Netlify移行も未実施。
 - Vercel Production alias `https://kuwakabu-sb.vercel.app` が割り当て済み。
 - 本番HTTPスモークテスト：トップ、商品一覧、出品作成、交換広場、マイページ、管理画面、認証コールバック、パスワード再設定の各GETでHTTP 200を確認。これは画面の配信確認であり、ログイン後の操作やフォーム送信のE2E成功を意味しない。
 - ログイン・新規登録はトップページ上のモーダル。独立した `/login` や `/signup` ページは存在せず、これらのURLが404になるのは現状のルーティングどおり。
 - Supabaseプロジェクトは `ACTIVE_HEALTHY`。公開スキーマ14テーブルすべてでRLSが有効（14/14）。
 - Supabase Security Advisorの重大（critical）警告は0件。Security Definer関数18件を点検し、`anon` にEXECUTE権限がある関数は0件、`search_path`固定がない関数も0件。15件の認証済みRPCは内部で利用者・管理者権限を検証する設計のため、Security Advisorの「authenticatedから実行可能」警告は残る。これは一律に公開実行権を付けた状態ではなく、関数ごとの認可確認が必要な警告として追跡する。
 - Supabaseの漏洩パスワード保護はFreeプランでは有効化できず、Pro以上の機能。プラン変更は無断で行わない。Freeのままではこの警告が残るため、最低パスワード長・文字要件をAuth設定で強化する操作が別途必要。
-- Supabase本番のmigration履歴とGitHub `main` の `supabase/migrations` を突合し、79件すべてがバージョン・名前とも一致（DBのみ/Repoのみの差分0件）。以前のタイムスタンプずれと重複候補ファイルを修正し、Auth規約同意トリガーの初回作成（BEFORE）と後続修正（AFTER）を別migrationとして正しく復元。
+- Supabase本番のmigration履歴とGitHub `main` の `supabase/migrations` を突合し、80件すべてがバージョン・名前とも一致（DBのみ/Repoのみの差分0件）。以前のタイムスタンプずれと重複候補ファイルを修正し、Auth規約同意トリガーの初回作成（BEFORE）と後続修正（AFTER）を別migrationとして正しく復元。
 - 公開スキーマのSECURITY DEFINER関数18件はすべて空の固定search_pathを使用。anon実行可能関数は0件。authenticated実行可能15件は、当事者・管理者の権限チェックを伴う操作、または公開中商品の交換希望数集計などの読み取りRPC。Security Advisorの15件の警告はSECURITY DEFINER関数がauthenticatedから呼び出せることを検出したもので、個別に権限と認証チェックを確認済み。必要なRPC権限を一括剥奪すると注文・交換機能が壊れるため変更していない。
 - Security Advisorの未解決警告：漏洩パスワード保護が無効（1件）。未使用インデックスの情報レベル指摘もあるが、利用実績が少ない段階で削除しない。
 - 直近30分の現行Productionデプロイのerror/fatalログ検索ではログなし。過去7日間の集計には旧デプロイで動的ルート名衝突が7回記録されている（最後の発生は現行デプロイより前）。現行デプロイのビルドは成功しているが、実ユーザー操作によるE2E検証は未完了。
