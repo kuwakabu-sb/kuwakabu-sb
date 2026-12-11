@@ -37,7 +37,7 @@ export default function RankingsPage() {
   }, []);
 
   const speciesOptions = useMemo(() => ["すべて",...Array.from(new Set(records.map(r=>r.species))).sort((a,b)=>a.localeCompare(b,"ja"))],[records]);
-  const visible = records.filter(r => (species === "すべて" || r.species === species) && (sex === "all" || r.sex === sex));
+  const visible = records.filter(r => (species === "すべて" || r.species === species) && (sex === "all" || r.sex === sex)).sort((a,b) => a.species.localeCompare(b.species,"ja") || a.sex.localeCompare(b.sex) || Number(b.size_mm)-Number(a.size_mm));
   async function sendReport(e: React.FormEvent<HTMLFormElement>, recordId: string) {
     e.preventDefault();
     const {error} = await createClient().from("beetle_size_reports").insert({record_id:recordId,reporter_id:userId,reason,details:details.trim() || null});
@@ -57,7 +57,7 @@ export default function RankingsPage() {
       {loading ? <p className="muted">ランキングを読み込み中...</p> : visible.length === 0 ? <div className="empty-market"><h2>まだランキング登録がありません</h2><p>最初の飼育個体を登録してみましょう。</p></div> :
         <div className="listing-grid">{visible.map((item,index) => <article className="listing-card" key={item.id}>
           <img src={item.evidence_photo_url} alt={item.species+"のサイズ測定写真"} loading="lazy"/>
-          <div className="listing-info"><span className="listing-category">{index+1} 位</span><h2>{item.species}</h2><strong>{Number(item.size_mm).toFixed(1)} mm</strong><p className="muted">{item.sex === "male" ? "オス" : "メス"}{item.origin ? " ・ "+item.origin : ""}</p>{item.bloodline && <p className="muted">血統：{item.bloodline}</p>}
+          <div className="listing-info"><span className="listing-category">{records.filter(r=>r.species===item.species && r.sex===item.sex && Number(r.size_mm)>Number(item.size_mm)).length+1} 位</span><h2>{item.species}</h2><strong>{Number(item.size_mm).toFixed(1)} mm</strong><p className="muted">{item.sex === "male" ? "オス" : "メス"}{item.origin ? " ・ "+item.origin : ""}</p>{item.bloodline && <p className="muted">血統：{item.bloodline}</p>}
             {userId && userId !== item.user_id && <button className="button outline" type="button" onClick={()=>{setReporting(reporting===item.id?"":item.id);setMessage("");}}>この個体を通報</button>}
             {reporting===item.id && <form className="listing-form inquiry-form" onSubmit={e=>void sendReport(e,item.id)}>
               <label>通報理由<select value={reason} onChange={e=>setReason(e.target.value)}><option value="size_exaggeration">サイズ誇張</option><option value="wrong_species">種類違い</option><option value="photo_or_measurement">写真・測定の問題</option><option value="other">その他</option></select></label>
