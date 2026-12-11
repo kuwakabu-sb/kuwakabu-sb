@@ -181,7 +181,7 @@ export default function ListingDetailPage() {
             {item.listing_type !== "trade" && item.price !== null && <p className="detail-price">¥{item.price.toLocaleString("ja-JP")}</p>}
             {item.listing_type === "trade" && <p className="detail-price">交換希望</p>}
             {item.listing_type === "both" && <p className="form-hint">販売・交換どちらも相談可能</p>}
-            <div className="actions"><button className="button outline" onClick={toggleFavorite}>{favorite ? "♥ お気に入り済み" : "♡ お気に入りに追加"}</button>{userId && userId === item.seller_id && <Link className="button outline" href={`/listings/${item.id}/edit`}>編集</Link><Link className="button gold" href="/auctions/new">オークションに出品</Link>}</div>
+            <div className="actions"><button className="button outline" onClick={toggleFavorite}>{favorite ? "♥ お気に入り済み" : "♡ お気に入りに追加"}</button>{userId && userId === item.seller_id && <><Link className="button outline" href={`/listings/${item.id}/edit`}>編集</Link><Link className="button gold" href="/auctions/new">オークションに出品</Link></>}</div>
             {item.listing_type !== "sale" && <section className="inquiry-panel">
               <h2>交換希望条件</h2><p className="detail-description">{item.trade_want}</p>
               <p className="form-hint">現在の交換希望者：{exchangeCount}人</p>
