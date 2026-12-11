@@ -129,7 +129,7 @@ export default function ListingDetailPage() {
       if (authError) throw authError;
       if (!user) throw new Error("購入申請にはログインが必要です。");
       if (user.id === item.seller_id) throw new Error("自分の出品には購入申請できません。");
-      if (item.listing_type === "trade" || item.price === null) throw new Error("この商品は購入申請できません。");
+      if (item.price === null) throw new Error("この商品は購入申請できません。");
       if (!item.payment_methods?.includes("代金引換")) throw new Error("この出品は代金引換に対応していません。購入前に出品者へお問い合わせください。");
       if (buyerNote.trim().length > 1000) throw new Error("購入時メモは1000文字以内で入力してください。");
 
