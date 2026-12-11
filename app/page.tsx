@@ -62,6 +62,7 @@ export default function Home() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("すべて");
   const [recentListings, setRecentListings] = useState<PreviewListing[]>([]);
+  const [recentViewedListings, setRecentViewedListings] = useState<PreviewListing[]>([]);
   const [marketLoading, setMarketLoading] = useState(true);
   const [marketError, setMarketError] = useState("");
 
@@ -94,6 +95,31 @@ export default function Home() {
     void loadRecent();
     return () => { active = false; };
   }, [category]);
+
+
+  useEffect(() => {
+    let active = true;
+    async function loadRecentlyViewed() {
+      try {
+        const ids = JSON.parse(window.localStorage.getItem("kuwakabu_sb_recently_viewed_v1") || "[]");
+        if (!Array.isArray(ids)) return;
+        const safeIds = ids.filter((id): id is string => typeof id === "string").slice(0, 12);
+        if (safeIds.length === 0) return;
+        const { data, error } = await createClient().from("listings")
+          .select("id,title,category,species,price,photo_url,listing_type")
+          .eq("status", "approved").in("id", safeIds);
+        if (error) throw error;
+        if (active) {
+          const byId = new Map(((data ?? []) as PreviewListing[]).map(item => [item.id, item]));
+          setRecentViewedListings(safeIds.map(id => byId.get(id)).filter((item): item is PreviewListing => !!item));
+        }
+      } catch {
+        if (active) setRecentViewedListings([]);
+      }
+    }
+    void loadRecentlyViewed();
+    return () => { active = false; };
+  }, []);
 
   const visibleListings = recentListings.filter(item => category === "すべて" || item.category === category);
 
@@ -206,6 +232,15 @@ export default function Home() {
         <div className="category-list">{categories.map((item) => <button key={item} className={category === item ? "category active" : "category"} onClick={() => setCategory(item)}>{item}</button>)}</div>
         {marketLoading ? <p className="muted">商品を読み込み中...</p> : marketError ? <div className="empty-market" role="alert"><h3>商品を読み込めませんでした</h3><p>通信状態を確認して、もう一度お試しください。</p><button className="button outline" onClick={() => { setMarketError(""); setMarketLoading(true); void (async () => { try { let query = createClient().from("listings").select("id,title,category,species,price,photo_url,listing_type").eq("status", "approved"); if (category !== "すべて") query = query.eq("category", category); const { data, error } = await query.order("created_at", { ascending: false }).limit(6); if (error) throw error; setRecentListings((data ?? []) as PreviewListing[]); } catch (error) { setMarketError(error instanceof Error ? error.message : "商品を読み込めませんでした。"); } finally { setMarketLoading(false); } })(); }}>再読み込み</button></div> : visibleListings.length > 0 ? <div className="listing-grid home-listing-grid">{visibleListings.map(item => <Link className="listing-card" href={"/listings/"+item.id} key={item.id}><img src={item.photo_url} alt={item.title}/><div className="listing-info"><span className="listing-category">{item.category}</span><h2>{item.title}</h2>{item.species && <p className="muted">{item.species}</p>}<strong>{item.listing_type === "trade" ? "交換希望" : item.price === null ? "価格未設定" : "¥"+item.price.toLocaleString("ja-JP")}</strong>{item.listing_type === "both" && <span className="listing-category">販売・交換</span>}</div></Link>)}</div> : <div className="empty-market"><div className="empty-icon">✧</div><h3>{recentListings.length === 0 ? "掲載中の商品はまだありません" : "このカテゴリの商品はありません"}</h3><p>最初の商品を出品して、マーケットを盛り上げましょう。</p><div className="actions centered"><Link className="button gold" href="/listings">商品一覧を見る</Link><Link className="button outline" href="/listings/new">出品する</Link></div></div>}
       </section>
+      {recentViewedListings.length > 0 && <section className="recently-viewed-section" aria-labelledby="recently-viewed-title">
+        <div className="section-heading"><div><p className="eyebrow">YOUR HISTORY</p><h2 id="recently-viewed-title">最近見た商品</h2></div><span className="muted">最大12件</span></div>
+        <div className="listing-grid recently-viewed-grid">{recentViewedListings.map(item => <Link className="listing-card" href={"/listings/"+item.id} key={item.id}>
+          <img src={item.photo_url} alt={item.title} loading="lazy" />
+          <div className="listing-info"><span className="listing-category">{item.category}</span><h2>{item.title}</h2>
+            <strong>{item.listing_type === "trade" ? "交換希望" : item.price === null ? "価格未設定" : "¥"+item.price.toLocaleString("ja-JP")}</strong>
+          </div>
+        </Link>)}</div>
+      </section>}
       <section id="about" className="features">
         <article><small>01 / FIND</small><h2>見つける</h2><p>国産・外国産のクワガタやカブトムシを専門に探せる場所。</p></article>
         <article><small>02 / SELL</small><h2>出品する</h2><p>成虫・幼虫・卵・飼育用品。写真を添えて出品できます。</p></article>
@@ -220,7 +255,7 @@ export default function Home() {
         <p className="muted">{mode === "signup" ? "アカウントを作成してマーケットに参加しましょう。" : "登録したメールアドレスでログインしてください。"}</p>
         <form onSubmit={handleAuth}>
           {mode === "signup" && <label>ニックネーム<input required value={nickname} onChange={(e) => setNickname(e.target.value)} placeholder="例：クワカブ太郎" maxLength={24} /></label>}
-          {mode === "signup" && <label className="terms-consent"><input type="checkbox" checked={acceptedTerms} onChange={(e) => setAcceptedTerms(e.target.checked)} /> <span><Link href="/terms" target="_blank">利用規約</Link>を確認し、運営手数料（売買成立時は売上の5％、現金差額ありの交換は差額の5％、送料は対象外）を含む内容に同意します。</span></label>}
+          {mode === "signup" && <label className="terms-consent"><input type="checkbox" checked={acceptedTerms} onChange={(e) => setAcceptedTerms(e.target.checked)} /> <span><Link href="/terms" target="_blank">利用規約</Link>を確認し、現在の運営手数料は0％です。将来5％の手数料を導入する場合は、事前にお知らせし、同意後の取引から適用します。</span></label>}
           <label>メールアドレス<input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="メールアドレス" /></label>
           <label>パスワード<input required type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="6文字以上" /></label>
           <button className="button gold full" disabled={busy}>{busy ? "処理中..." : mode === "signup" ? "アカウントを作成" : "ログイン"}</button>
