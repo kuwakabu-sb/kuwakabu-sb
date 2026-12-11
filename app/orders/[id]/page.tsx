@@ -189,7 +189,7 @@ export default function OrderDetailPage() {
           <p className="muted">注文番号：{order.id}</p>
           <div className="profile-line"><span>商品</span><b>{order.listing_title_snapshot}</b></div>
           <div className="profile-line"><span>商品価格</span><b>{"¥" + order.item_price.toLocaleString("ja-JP")}</b></div>
-          <div className="profile-line"><span>運営手数料（3％の計算参考額・別途精算）</span><b>{"¥" + Math.round(order.item_price * 0.03).toLocaleString("ja-JP")}</b></div>
+          <div className="profile-line"><span>運営手数料（5％の計算参考額・別途精算）</span><b>{"¥" + Math.round(order.item_price * 0.05).toLocaleString("ja-JP")}</b></div>
           <p className="form-hint">運営手数料は売上から自動で差し引かれません。取引完了後、出品者が別途精算し、運営が実際の入金を確認します。</p>
           <div className="profile-line"><span>送料</span><b>{order.shipping_amount > 0 ? "¥" + order.shipping_amount.toLocaleString("ja-JP") : "未確定"}</b></div>
           <div className="profile-line"><span>送料負担</span><b>{order.shipping_payer === "buyer" ? "購入者" : order.shipping_payer === "seller" ? "出品者" : "相談中"}</b></div>
@@ -224,7 +224,7 @@ export default function OrderDetailPage() {
             <label>送料（円）<input type="number" min="0" max="99999999" step="1" value={shippingAmount} onChange={e => setShippingAmount(e.target.value)} /></label>
             <label>送料を負担する人<select value={shippingPayer} onChange={e => setShippingPayer(e.target.value as "" | "buyer" | "seller")}><option value="">選択してください</option><option value="buyer">購入者</option><option value="seller">出品者</option></select></label>
             <button className="button outline full" disabled={actionBusy || !shippingPayer} onClick={saveShippingTerms}>送料条件を保存</button>
-            <p className="form-hint">保存後、購入者が送料と負担者に同意すると発送できます。条件を変更すると再確認が必要です。運営手数料3％の計算には送料を含めません。</p>
+            <p className="form-hint">保存後、購入者が送料と負担者に同意すると発送できます。条件を変更すると再確認が必要です。運営手数料5％の計算には送料を含めません。</p>
             <p className="form-hint">{order.shipping_terms_confirmed_at ? "購入者の送料条件確認済み" : "購入者の送料条件確認待ち"}</p>
             <label>配送会社<input value={shippingCarrier} onChange={e => setShippingCarrier(e.target.value)} maxLength={80} placeholder="例：ヤマト運輸" /></label>
             <label>追跡番号<input value={trackingNumber} onChange={e => setTrackingNumber(e.target.value)} maxLength={100} placeholder="追跡番号" /></label>
