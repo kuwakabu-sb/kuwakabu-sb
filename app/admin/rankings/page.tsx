@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect,useState } from "react";
-import { createClient } from "../../client";
+import { createClient } from "../../../client";
 
 type Inbox = { id:string; inbox_type:string; message:string; status:string; created_at:string; record_id:string|null; report_id:string|null };
 type RecordItem = { id:string; species:string; sex:string; size_mm:number; evidence_photo_url:string; user_id:string; status:string };
