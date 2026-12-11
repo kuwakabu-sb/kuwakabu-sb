@@ -149,10 +149,10 @@ export default function AdminReviewPage() {
         {reports.length === 0 ? <p className="muted">通報はありません。</p> :
           <div className="inquiry-list">{reports.map(r => <article className="inquiry-card" key={r.id}><div className="inquiry-meta"><b>{r.reason}</b><span className="muted">{new Date(r.created_at).toLocaleString("ja-JP")}</span></div><p>{r.details}</p>
             {reportedListings[r.listing_id] ? <div className="reported-listing">
-              <div className="review-photos">{(reportedListings[r.listing_id].photo_urls?.length ? reportedListings[r.listing_id].photo_urls : reportedListings[r.listing_id].photo_url ? [reportedListings[r.listing_id].photo_url] : []).map((url,index)=><img src={url!} alt={`${reportedListings[r.listing_id].title} 写真${index+1}`} key={url}/>)}</div>
-              <b>{reportedListings[r.listing_id].title}</b>
-              <p className="muted">{reportedListings[r.listing_id].category}{reportedListings[r.listing_id].species ? ` ・ ${reportedListings[r.listing_id].species}` : ""}{reportedListings[r.listing_id].price === null ? "" : ` ・ ¥${reportedListings[r.listing_id].price!.toLocaleString("ja-JP")}`}</p>
-              <p className="muted">商品状態：{reportedListings[r.listing_id].status}</p>
+              <div className="review-photos">{(reportedListings[r.listing_id]!.photo_urls?.length ? reportedListings[r.listing_id]!.photo_urls : reportedListings[r.listing_id]!.photo_url ? [reportedListings[r.listing_id]!.photo_url] : []).map((url,index)=><img src={url!} alt={`${reportedListings[r.listing_id]!.title} 写真${index+1}`} key={url}/>)}</div>
+              <b>{reportedListings[r.listing_id]!.title}</b>
+              <p className="muted">{reportedListings[r.listing_id]!.category}{reportedListings[r.listing_id]!.species ? ` ・ ${reportedListings[r.listing_id]!.species}` : ""}{reportedListings[r.listing_id]!.price === null ? "" : ` ・ ¥${reportedListings[r.listing_id]!.price!.toLocaleString("ja-JP")}`}</p>
+              <p className="muted">商品状態：{reportedListings[r.listing_id]!.status}</p>
               <Link href={`/listings/${r.listing_id}`}>商品ページを開く</Link>
             </div> : <p className="muted">商品情報を取得できませんでした（削除済み、または閲覧権限を確認してください）。</p>}
             <p className="muted">通報状態：{r.status}</p><div className="actions"><button className="button outline" onClick={() => updateReport(r.id,"reviewing")}>確認中</button><button className="button gold" onClick={() => updateReport(r.id,"resolved")}>対応完了</button><button className="button outline" onClick={() => updateReport(r.id,"dismissed")}>対象外</button>{r.status !== "resolved" && r.status !== "dismissed" && <button className="button outline" disabled={!!busyId} onClick={() => void unpublishReportedListing(r)}>対象商品を非公開にする</button>}</div></article>)}</div>}
