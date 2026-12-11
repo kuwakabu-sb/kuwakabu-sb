@@ -152,7 +152,7 @@ export default function AdminFeesPage() {
     <section className="page-heading">
       <p className="eyebrow">ADMINISTRATION</p>
       <h1>運営手数料台帳</h1>
-      <p className="muted">売買成立時の商品価格の3％、現金差額交換の差額3％を記録します。送料は計算対象外です。</p>
+      <p className="muted">売買成立時の商品価格の5％、現金差額交換の差額5％を記録します。送料は計算対象外です。</p>
     </section>
     {error && <p className="notice" role="alert">{error}</p>}
     {notice && <p className="notice" role="status">{notice}</p>}
