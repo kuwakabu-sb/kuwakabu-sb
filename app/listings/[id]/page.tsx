@@ -222,11 +222,11 @@ export default function ListingDetailPage() {
               <label>支払い方法
                 <select value={paymentMethod} onChange={e => setPaymentMethod(e.target.value as "paypay" | "cod")}>
                   <option value="paypay" disabled>PayPay（準備中・現在利用不可）</option>
-                  <option value="cod">着払い（代金引換）</option>
+                  <option value="cod">代金引換（配送会社の集金機能・未接続）</option>
                 </select>
               </label>
               <p className="form-hint">商品価格：¥{item.price.toLocaleString("ja-JP")} ／ 運営手数料の計算参考額：¥{Math.round(item.price * 0.03).toLocaleString("ja-JP")}（商品価格の3％・送料別・別途精算）</p>
-              <p className="form-hint">PayPayは加盟店審査・決済API接続・入金確認が完了していないため現在利用できません。着払いも配送会社の集金API未接続のため、注文申請だけでは支払いは発生しません。</p>
+              <p className="form-hint">PayPayは加盟店審査・決済API接続・入金確認が完了していないため現在利用できません。代金引換も配送会社の集金API未接続のため、注文申請だけでは支払いは発生しません。</p>
               {!userId && <p className="form-hint">購入申請にはログインが必要です。</p>}
               <button className="button gold full" type="button" onClick={createOrder} disabled={purchaseBusy || !userId}>
                 {purchaseBusy ? "申請中..." : "購入を申請する"}
