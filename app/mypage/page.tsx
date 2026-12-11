@@ -12,6 +12,7 @@ type MyListing = {
 };
 type Favorite = { listing_id: string; listings: { title: string; price: number | null; photo_url: string } | null };
 type MyFee = { id: string; fee_kind: "sale" | "exchange_difference"; base_amount: number; fee_amount: number; created_at: string; order_id: string | null; exchange_request_id: string | null; payment_reported_at: string | null; payment_report_reference: string | null };
+type FeePaymentRequest = { id: string; fee_id: string; admin_reply: string | null; status: "open" | "replied" | "closed"; created_at: string; replied_at: string | null };
 type MyOrder = {
   id: string; listing_title_snapshot: string; item_price: number; shipping_amount: number;
   shipping_payer: "buyer" | "seller" | "to_be_agreed"; payment_method: "paypay" | "cod";
@@ -48,6 +49,8 @@ export default function MyPage() {
   const [unreadMessageCounts, setUnreadMessageCounts] = useState<Record<string, number>>({});
   const [favorites, setFavorites] = useState<Favorite[]>([]);
   const [dueFees, setDueFees] = useState<MyFee[]>([]);
+  const [feeRequests, setFeeRequests] = useState<FeePaymentRequest[]>([]);
+  const [feeRequestBusy, setFeeRequestBusy] = useState<string | null>(null);
   const [receivedExchanges, setReceivedExchanges] = useState<ExchangeRequest[]>([]);
   const [sentExchanges, setSentExchanges] = useState<ExchangeRequest[]>([]);
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
@@ -71,6 +74,27 @@ export default function MyPage() {
     } finally {
       setTermsBusy(false);
     }
+  }
+
+  async function requestFeePaymentGuidance(feeId: string) {
+    if (feeRequestBusy) return;
+    setFeeRequestBusy(feeId); setMessage("");
+    try {
+      const { error } = await createClient().from("platform_fee_payment_requests").insert({
+        fee_id: feeId, payer_id: accountId,
+        message: "この手数料の支払い方法・正式な支払先を案内してください。",
+      });
+      if (error) {
+        if (error.code === "23505") throw new Error("この手数料についての問い合わせは既に送信済みです。返信をお待ちください。");
+        throw error;
+      }
+      const { data, error: readError } = await createClient().from("platform_fee_payment_requests")
+        .select("id,fee_id,admin_reply,status,created_at,replied_at").eq("fee_id", feeId).single();
+      if (readError) throw readError;
+      setFeeRequests(current => [...current.filter(item => item.fee_id !== feeId), data as FeePaymentRequest]);
+      setMessage("運営へ支払い案内を依頼しました。マイページで返信を確認できます。");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "問い合わせを送信できませんでした。"); }
+    finally { setFeeRequestBusy(null); }
   }
 
   async function reportFeePayment(feeId: string) {
@@ -133,6 +157,9 @@ export default function MyPage() {
       .eq("payer_id", user.id).eq("status", "due")
       .order("created_at", { ascending: false });
     if (feeError) setMessage("未払い手数料を読み込めませんでした。");
+    const { data: feeRequestData, error: feeRequestError } = await supabase.from("platform_fee_payment_requests")
+      .select("id,fee_id,admin_reply,status,created_at,replied_at").eq("payer_id", user.id);
+    if (feeRequestError) setMessage("支払い問い合わせを読み込めませんでした。");
     const inquirySelect = "id,listing_id,buyer_id,message,created_at,read_at,seller_reply,replied_at,listings(title)";
     const [{ data, error }, { data: inquiryData, error: inquiryError }, { data: sentData, error: sentError }, { data: receivedOrderData, error: receivedOrderError }, { data: sentOrderData, error: sentOrderError }] = await Promise.all([
       supabase.from("listings").select("id,title,category,price,listing_type,status,created_at,photo_url,photo_urls,review_note")
@@ -171,6 +198,7 @@ export default function MyPage() {
     await loadUnreadMessageCounts(user.id, [...new Set([...(inquiryData ?? []).map(item => item.id), ...(sentData ?? []).map(item => item.id)])]);
     setFavorites((favoriteData ?? []) as unknown as Favorite[]);
     setDueFees((feeData ?? []) as MyFee[]);
+    setFeeRequests((feeRequestData ?? []) as FeePaymentRequest[]);
     setReceivedExchanges((receivedExchangeData ?? []) as unknown as ExchangeRequest[]);
     setSentExchanges((sentExchangeData ?? []) as unknown as ExchangeRequest[]);
   }
@@ -343,6 +371,14 @@ export default function MyPage() {
               <p>計算対象：¥{fee.base_amount.toLocaleString("ja-JP")} ／ 手数料率：3％</p>
               <p>未精算額：<strong>¥{fee.fee_amount.toLocaleString("ja-JP")}</strong></p>
               {fee.order_id && <Link className="button outline" href={"/orders/" + fee.order_id}>注文詳細を確認</Link>}
+              {(() => {
+                const request = feeRequests.find(item => item.fee_id === fee.id);
+                return request ? <div className="auth-card">
+                  <p><strong>支払い案内の問い合わせ：{request.status === "open" ? "運営の返信待ち" : request.status === "replied" ? "運営から返信あり" : "完了"}</strong></p>
+                  {request.admin_reply && <p className="form-hint">運営からの案内：{request.admin_reply}</p>}
+                  {!request.admin_reply && <p className="form-hint">運営からの返信をお待ちください。正式な案内が届くまでは送金しないでください。</p>}
+                </div> : <button className="button outline" disabled={feeRequestBusy !== null} onClick={() => void requestFeePaymentGuidance(fee.id)}>{feeRequestBusy === fee.id ? "送信中..." : "運営に支払い方法を確認する"}</button>;
+              })()}
               <small className="muted">記録ID：{fee.id}</small>
               {fee.payment_reported_at ? <p className="form-hint">支払い報告済み（{new Date(fee.payment_reported_at).toLocaleString("ja-JP")}）／報告内容：{fee.payment_report_reference}。運営の入金確認待ちです。</p> : <div className="auth-card">
                 <label htmlFor={"fee-payment-reference-" + fee.id}>送金後の取引番号・振込名義</label>
