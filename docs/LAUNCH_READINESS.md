@@ -2,7 +2,7 @@
 
 最終確認日：2026-12-11（JST・本番デプロイ/CI再照合）
 
-> 3％手数料の徴収可否を最優先で再点検。現状は取引完了時の債務計算・記録・未払い制限・手動精算UIまで実装済みだが、実際の送金・分配・自動回収は未接続。
+> **現在は運営手数料0％・徴収停止中。** 本番DBで `fees_paused=true`、`fee_rate_basis_points=0`、未精算台帳0件を確認。停止中は売買・交換の手数料計上も未払いによる新規活動制限も無効。将来の再開は事前告知・明示的同意・適用開始日時の設定後に限り、再開前に作成された出品には遡及適用しない。
 
 この文書は、確認済みの実装・公開状態と、実取引開始前に人が行う必要がある作業を分けて記録する。未完了項目が残る間は「完成」「決済可能」「法令対応済み」と案内しない。
 
@@ -21,11 +21,11 @@
 - 公開スキーマのSECURITY DEFINER関数18件はすべて空の固定search_pathを使用。anon実行可能関数は0件。authenticated実行可能15件は、当事者・管理者の権限チェックを伴う操作、または公開中商品の交換希望数集計などの読み取りRPC。Security Advisorの15件の警告はSECURITY DEFINER関数がauthenticatedから呼び出せることを検出したもので、個別に権限と認証チェックを確認済み。必要なRPC権限を一括剥奪すると注文・交換機能が壊れるため変更していない。
 - Security Advisorの未解決警告：漏洩パスワード保護が無効（1件）。未使用インデックスの情報レベル指摘もあるが、利用実績が少ない段階で削除しない。
 - 過去7日間の集計では旧デプロイで動的ルート名衝突が7回記録されたが、最後の発生は現行デプロイより前。現行Productionの直近1時間のruntime error集計は0件。現行デプロイのビルドは成功しているが、実ユーザー操作によるE2E検証は未完了。
-- 注文・交換の手数料計算は3%（300 bps）、送料除外。売買完了時は出品者、現金差額交換完了時は差額支払者をpayerとして未収額を台帳へ記録。ユニーク制約で同一注文・交換の二重計上を防止し、金額整合性CHECKとRLSで台帳の直接書換えを禁止。管理者RPCで実入金確認後に手動精算する構成。
-- 本番DBの点検結果：完了売買0件・完了差額交換0件・手数料台帳0件（現時点で実取引データなし）。台帳内の計算不一致0件、3%以外の率0件。これは未取引のため実取引E2Eの成功証明ではない。
-- マイページに未収金額・計算根拠・記録ID・支払先確認の注意・未払い時の出品/交換制限を表示。利用者は実際に送金した後、取引番号等を使って支払い報告を提出でき、管理画面で報告内容を照合してから手動精算できる。報告だけでは支払済みにならない。
-- 利用規約 `/terms` に売買3%、差額交換3%、差額なし交換0円、送料除外、手動精算、未払い制限を明記。新規登録時の明示的なチェックボックス同意と、既存会員のマイページでの同意を説明し、閲覧や登録だけで同意とみなす表現を削除。代金引換注文は集金API未接続であること、規制対象生体の出品禁止と管理者による非公開対応を明記。新規登録時の同意バージョンをDBに記録するトリガーを追加し、最新バージョンを送らない新規登録は拒否する。既存会員向けの同意RPCとマイページUIも実装済み。ただし現在の本番DBには既存Authユーザー1件（管理者ロール1件）があり、同意記録は0件。既存アカウント本人がマイページで規約を確認して同意する操作は未完了。本人の同意を運営側が代行記録してはならない。
-- 実際の3%回収は未完成：PayPay決済/API・Webhook・売上分配・エスクロー・銀行振込連携・支払先登録は未実装。PayPay個人送金で代替してはならない。代金引換も配送会社API未接続。手数料台帳は債務記録であり、送金の実行や回収を保証しない。個人間送金の宛先を推測して設定してはならない。
+- 注文・交換の手数料計上処理は将来の再開に備えて実装済み。ただし本番設定は `fees_paused=true`、`fee_rate_basis_points=0` であり、停止中は売買・交換とも手数料を計上しない。売買完了処理は停止中に率・金額を0にし、交換完了処理は停止中に台帳記録を行わない。再開後の対象出品は `fee_effective_after` 以降に新規作成された出品に限定する。
+- 本番DBの点検結果（2026-12-11）：`fees_paused=true`、`fee_rate_basis_points=0`、完了売買0件・完了差額交換0件・手数料台帳0件。未精算残高は0円。実取引データがないため、これは売買・交換E2Eの成功証明ではない。
+- マイページには将来の手数料再開後に使う未収金額・計算根拠・記録ID・支払い報告UIが実装済み。現在は手数料停止中・未精算残高0円のため、支払義務はなく、未払いによる出品・交換等の制限も適用しない。DBトリガー `block_new_activity_for_unpaid_fees` は `fees_paused=true` の間は新しい活動を通過させる。
+- 利用規約 `/terms` は現在の無料運営期間を明記し、売買・交換とも手数料0％、徴収なし、未払いなしと説明。将来再開する場合は事前告知・明示的同意・新規出品への将来適用のみとし、遡及請求しない。新規登録時の明示的なチェックボックス同意と、既存会員のマイページでの同意を説明し、閲覧や登録だけで同意とみなす表現を削除。代金引換注文は集金API未接続であること、規制対象生体の出品禁止と管理者による非公開対応を明記。新規登録時の同意バージョンをDBに記録するトリガーを追加し、最新バージョンを送らない新規登録は拒否する。既存会員向けの同意RPCとマイページUIも実装済み。ただし現在の本番DBには既存Authユーザー1件（管理者ロール1件）があり、同意記録は0件。既存アカウント本人がマイページで規約を確認して同意する操作は未完了。本人の同意を運営側が代行記録してはならない。
+- 将来の手数料徴収方法は未完成：PayPay決済/API・Webhook・売上分配・エスクロー・銀行振込連携・支払先登録は未実装。現段階では手数料を徴収しない。PayPay個人送金で代替してはならない。代金引換も配送会社API未接続。手数料台帳は債務記録であり、送金の実行や回収を保証しない。個人間送金の宛先を推測して設定してはならない。
 - 2026-12-11 PayPay準備：購入画面・注文APIに加え、Supabaseの `create_marketplace_order` RPCでも代金引換以外を拒否するDBガードを追加。認証ロールからPayPayを直接RPC指定するテストが拒否されることを確認。migration `20261210233250_block_unintegrated_paypay_order_rpc.sql` を本番適用・Git管理し、`docs/PAYPAY_INTEGRATION.md` に記録。実決済コード・APIキー・加盟店契約は未導入。
 - GitHub Actions CI run #332・#333・#337・#344・#345・#346・#347・#348・#369・#373・#376・#377・#379・#391・#392・#398・#399が成功（npm install、migrationファイル名チェック、npm audit、TypeScript lint、Next.js production build）。最新#399は全工程成功。#380・#383・#384等の中間runは後続コミットによってキャンセルされた。#348で追加したブラウザセキュリティヘッダー設定はCI合格済みだが、本番デプロイは未反映。2026-12-11のVercel APIデプロイ試行は `402 payment_required`（Hobbyの日次APIデプロイ上限100件超過、24時間後に再試行可能）で拒否された。プラン変更・追加費用は発生させていない。
 
@@ -55,7 +55,7 @@ Supabase Dashboard → Authentication → URL Configuration
 - お気に入り、通報、出品者問い合わせ、二者間チャット、既読状態。
 - 交換待機場への申請、複数希望者の表示、出品者の候補選択、交渉失敗、双方の完了確認。
 - 注文申請、出品者承認・辞退、送料条件設定と購入者確認、発送情報、受取完了。
-- 売買手数料3%、差額なし交換0円、差額あり交換の差額3%が台帳に正しく記録されること。
+- 現在の本番設定で売買・交換の手数料が0円となり、台帳に未収金が作られず、未払い制限も発動しないこと。将来の料率・再開動作は本番ではなく隔離したテスト環境で検証すること。
 - 支払者本人の支払い報告だけが受理され、第三者の手数料報告・改ざんが拒否されること。
 - 最新規約の同意バージョンがない新規登録が拒否され、同意済み新規登録が監査テーブルに残ること。
 - 取引当事者が規約・手数料率に同意した記録を残せること。新規登録時および既存会員の同意RPCを実装済み。実際の新規登録・既存会員同意・完了阻止のE2Eテストが必要。
@@ -64,11 +64,12 @@ Supabase Dashboard → Authentication → URL Configuration
 
 テストデータは本番取引と明確に区別する。既存データを無断削除しない。
 
-### 3. 決済と3%手数料
+### 3. 決済と将来の手数料
 
 - PayPayは画面・注文API・Supabase RPCで拒否され、PayPay指定の注文記録は作成されない。PayPay決済・送金・入金通知・売上分配は未接続。運営手数料の支払い報告・管理者照合UIは実装済みだが、送金先・支払方法は未設定で、アプリから支払うことはできない。PayPay公式ヘルプは、個人向けPayPayの送金機能で商品代金を受領する行為を加盟店規約違反としているため、個人アカウントを手数料受取先に使わない。商用利用が承認された加盟店/オンライン決済契約等が必要。
 - 代金引換は配送会社API未接続。配送会社の集金確認を管理者が手動で記録するだけ。
-- 2026-12-11追加修正：出品者がマイページ/APIから直接「売却済み」にして注文・3%手数料台帳を回避できる経路をUIとDBトリガーの両方で遮断。出品者による `approved` → `sold` の直接変更を拒否し、注文完了処理が出品を売却済みに更新すると同時に3%台帳を記録する。通報投稿RLSも強化し、本人による自分の出品通報・最初からresolved/dismissed状態の通報作成をDBで拒否する。管理者は通報から理由を残して掲載中商品を非公開にできる専用RPC/UIを追加し、RPCはadminロールのみ実行可能（anon権限なし）。取引完了と台帳記録は同一DBトランザクション内で失敗時にロールバックされる。マイページの同意状態は terms_acceptances の記録を読み込むよう修正済み。これらの修正後E2Eテストは未実施。\n- 手数料台帳は未収額の記録であり、請求・回収・自動徴収を保証しない。利用者の支払い報告は送金証明ではなく、運営者が実入金を確認する必要がある。現状、PayPayでの手数料受取先・請求リンク・決済API・Webhook・自動分配・エスクローは未設定。
+- 2026-12-11追加修正：出品者がマイページ/APIから直接「売却済み」にして注文・将来の手数料台帳を回避できる経路をUIとDBトリガーの両方で遮断。出品者による `approved` → `sold` の直接変更を拒否し、注文完了処理が出品を売却済みに更新すると手数料停止中は0円を記録し、再開後の対象取引では所定率の台帳を記録する。通報投稿RLSも強化し、本人による自分の出品通報・最初からresolved/dismissed状態の通報作成をDBで拒否する。管理者は通報から理由を残して掲載中商品を非公開にできる専用RPC/UIを追加し、RPCはadminロールのみ実行可能（anon権限なし）。取引完了と台帳記録は同一DBトランザクション内で失敗時にロールバックされる。マイページの同意状態は terms_acceptances の記録を読み込むよう修正済み。これらの修正後E2Eテストは未実施。
+- 手数料台帳は未収額の記録であり、請求・回収・自動徴収を保証しない。利用者の支払い報告は送金証明ではなく、運営者が実入金を確認する必要がある。現状、PayPayでの手数料受取先・請求リンク・決済API・Webhook・自動分配・エスクローは未設定。
 - マーケットプレイス利用可否、加盟店契約、本人確認、未成年者の契約資格、売上金受取・分配、返金・紛争対応を決済事業者に確認する。PayPay公式ヘルプでは個人アカウントの送金で商品代金を受領することは禁止されている。
 - 送金先、加盟店契約、APIキー、Webhook秘密鍵は未提供。推測で設定しない。実決済テストは必要な契約資格・本人確認・保護者等の同意を整えた後に行う。
 - 実決済未接続の状態で「支払済み」「売上分配済み」と表示しない。
@@ -106,7 +107,15 @@ Supabase Dashboard → Authentication → URL Configuration
 - Supabase・漏洩パスワード保護：https://supabase.com/docs/guides/auth/password-security
 - PayPay・個人アカウントで商品代金を受け取れない案内：https://paypay.ne.jp/help-merchant/b0861/
 - PayPay加盟店規約：https://about.paypay.ne.jp/terms/merchant/rule/store/20260601/
-- Netlify Free料金：https://www.netlify.com/pricing/\n- Netlify Web Apps FAQ（Next.js SSR・商用利用）：https://www.netlify.com/solutions/web-applications/\n- Cloudflare Workers Free limits：https://developers.cloudflare.com/workers/platform/limits/\n- Render Free service limitations：https://render.com/docs/free\n- Netlify Terms：https://www.netlify.com/legal/terms-of-use/\n- Netlify Privacy Policy：https://www.netlify.com/privacy/\n- Netlify Self-Serve Agreement：https://www.netlify.com/pdf/self-serve-subscription-agreement.pdf\n- 日本の成年年齢・未成年者の契約（法務省）：https://www.moj.go.jp/MINJI/minji07_00238.html\n- Vercel利用規約：https://vercel.com/legal/terms
+- Netlify Free料金：https://www.netlify.com/pricing/
+- Netlify Web Apps FAQ（Next.js SSR・商用利用）：https://www.netlify.com/solutions/web-applications/
+- Cloudflare Workers Free limits：https://developers.cloudflare.com/workers/platform/limits/
+- Render Free service limitations：https://render.com/docs/free
+- Netlify Terms：https://www.netlify.com/legal/terms-of-use/
+- Netlify Privacy Policy：https://www.netlify.com/privacy/
+- Netlify Self-Serve Agreement：https://www.netlify.com/pdf/self-serve-subscription-agreement.pdf
+- 日本の成年年齢・未成年者の契約（法務省）：https://www.moj.go.jp/MINJI/minji07_00238.html
+- Vercel利用規約：https://vercel.com/legal/terms
 - Vercel Hobbyプラン：https://vercel.com/docs/plans/hobby
 - Vercel商用利用ガイド：https://vercel.com/docs/limits/fair-use-guidelines#commercial-usage
 
