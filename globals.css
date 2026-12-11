@@ -19,3 +19,64 @@
 .photo-preview-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;padding:10px}.photo-preview-grid .photo-preview{width:100%;height:120px;object-fit:cover;border-radius:8px}.detail-gallery{min-width:0}.detail-main-photo{display:block;width:100%;max-height:620px;object-fit:contain;border-radius:12px;background:#0b0b0b}.detail-thumbnails{display:flex;gap:8px;overflow-x:auto;padding:10px 0}.detail-thumbnail{flex:0 0 72px;width:72px;height:72px;padding:0;border:1px solid #554a34;border-radius:8px;overflow:hidden;background:#111;cursor:pointer}.detail-thumbnail.active{border:2px solid var(--gold)}.detail-thumbnail img{width:100%;height:100%;object-fit:cover}
 
 .review-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px;align-content:start}.review-photos img{width:100%;height:110px;object-fit:cover;border-radius:8px;background:#111}
+
+
+/* Marketplace polish: cleaner, brighter and easier to scan */
+:root{--bg:#f4f6f8;--panel:#fff;--gold:#176b52;--muted:#667085;--line:#e3e8ed}
+body{background:var(--bg);color:#17212b}
+.shell{max-width:1240px}
+.topbar{border-bottom:1px solid #e3e8ed;background:rgba(255,255,255,.94);position:sticky;top:0;z-index:10;padding:0 18px;backdrop-filter:blur(14px)}
+.brand{color:#17212b}
+.mark{background:#176b52;color:#fff;border-color:#176b52;border-radius:10px;font-weight:900}
+nav{color:#344054}
+nav a:hover,.text-button:hover{color:#176b52}
+.hero{position:relative;overflow:hidden;margin:28px 0 0;padding:78px 54px 82px;border-radius:24px;background:linear-gradient(115deg,#102f27 0%,#176b52 58%,#2b8a69 100%);color:#fff}
+.hero:after{content:"";position:absolute;width:360px;height:360px;right:-90px;top:-130px;border:1px solid #ffffff26;border-radius:50%;box-shadow:0 0 0 38px #ffffff0c,0 0 0 78px #ffffff09}
+.hero .eyebrow{color:#c9eadb}
+.hero h1{position:relative;z-index:1;font-size:clamp(40px,6vw,68px);letter-spacing:.02em}
+.hero h1 span{color:#d8f0a9}
+.hero .lead{position:relative;z-index:1;color:#e3f0eb;line-height:2}
+.hero .actions,.hero-note{position:relative;z-index:1}
+.hero-note{color:#c6ddd4}
+.button{border-radius:9px;font-weight:700;transition:transform .15s,box-shadow .15s}
+.button:hover{transform:translateY(-1px);box-shadow:0 5px 16px #122b201c}
+.gold{background:#176b52;border-color:#176b52;color:#fff}
+.outline{background:#fff;color:#176b52;border-color:#d0d9df}
+.hero .gold{background:#e4f2c6;border-color:#e4f2c6;color:#173c2e}
+.hero .outline{background:#ffffff12;border-color:#ffffff75;color:#fff}
+.market-section{border-top:0;padding:58px 0 65px}
+.section-heading h2{color:#17212b}
+.section-heading>.muted{color:#7b8794}
+.searchbar{background:#fff;border-color:#dce3e8;box-shadow:0 4px 18px #17212b08}
+.searchbar input{color:#17212b}
+.searchbar input::placeholder{color:#98a2b3}
+.category{border-color:#dce3e8;background:#fff;color:#475467}
+.category.active{border-color:#176b52;background:#eaf4ef;color:#176b52}
+.listing-grid{gap:18px}
+.listing-card{background:#fff;border-color:#e2e8ed;border-radius:14px;box-shadow:0 2px 8px #17212b08}
+.listing-card:hover{border-color:#8bb9a5;box-shadow:0 9px 24px #17212b12}
+.listing-card img{background:#eef1f3}
+.listing-info h2{color:#202b36;line-height:1.5}
+.listing-info strong{color:#176b52}
+.listing-category{color:#176b52;border-color:#c8ded3;background:#f4faf6}
+.muted{color:#667085}
+.empty-market{background:#fff;border:1px dashed #cbd5dc}
+.features{padding:20px 0 70px}
+.features article{background:#fff;border-color:#e2e8ed;border-radius:14px}
+.features h2{color:#17212b}
+.features p{color:#667085}
+footer{display:flex;gap:18px;flex-wrap:wrap;border-color:#e2e8ed;color:#7b8794}
+.auth-card,.listing-form,.inquiry-card,.profile-card{background:#fff;border-color:#e2e8ed;color:#17212b}
+.auth-card label,.listing-form label{color:#344054}
+.auth-card input,.listing-form input,.listing-form select,.listing-form textarea,.reply-label textarea{background:#fff;border-color:#d0d9df;color:#17212b}
+.modal-backdrop{background:#10182899}
+.recently-viewed-section{padding:8px 0 58px}
+.recently-viewed-grid{margin-top:22px}
+.recently-viewed-grid .listing-card img{aspect-ratio:4/3}
+@media(max-width:650px){
+  .topbar{padding:10px 0}
+  .hero{margin-top:16px;padding:48px 24px 52px;border-radius:18px}
+  .hero:after{width:230px;height:230px;right:-110px;top:-75px}
+  .market-section{padding:42px 0 48px}
+  .recently-viewed-section{padding-bottom:42px}
+}
