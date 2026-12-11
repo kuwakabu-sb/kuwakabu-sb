@@ -80,3 +80,25 @@ footer{display:flex;gap:18px;flex-wrap:wrap;border-color:#e2e8ed;color:#7b8794}
   .market-section{padding:42px 0 48px}
   .recently-viewed-section{padding-bottom:42px}
 }
+
+
+/* Three-column marketplace grid, including narrow mobile screens */
+.listing-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.home-listing-grid{margin-top:24px}
+.market-more{display:flex;justify-content:center;margin:24px 0 8px}
+.listing-card img{aspect-ratio:1/1;object-fit:cover}
+.listing-info{padding:12px}
+.listing-info h2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+@media(max-width:760px){
+  .listing-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+  .listing-info{padding:8px}
+  .listing-info h2{font-size:12px;line-height:1.4;margin:6px 0}
+  .listing-info strong{font-size:14px;margin-top:7px}
+  .listing-category{font-size:9px;padding:2px 5px}
+}
+@media(max-width:380px){
+  .listing-grid{gap:6px}
+  .listing-info{padding:6px}
+  .listing-info h2{font-size:11px}
+  .listing-info strong{font-size:12px}
+}
