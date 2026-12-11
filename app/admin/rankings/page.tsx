@@ -7,6 +7,7 @@ import { createClient } from "../../client";
 type Inbox = { id:string; inbox_type:string; message:string; status:string; created_at:string; record_id:string|null; report_id:string|null };
 type RecordItem = { id:string; species:string; sex:string; size_mm:number; evidence_photo_url:string; user_id:string; status:string };
 type ReportItem = { id:string; record_id:string; reason:string; details:string|null; reporter_id:string; status:string };
+const OWNER_ADMIN_ID = "b493159a-2749-4fba-a062-b2bdde68a47c";
 
 export default function AdminRankingReviewPage() {
   const [allowed,setAllowed]=useState(false); const [loading,setLoading]=useState(true);
@@ -14,7 +15,7 @@ export default function AdminRankingReviewPage() {
   const [message,setMessage]=useState("");
   async function load() {
     const supabase=createClient(); const {data:{user}}=await supabase.auth.getUser();
-    if(!user || user.app_metadata?.role!=="admin"){setAllowed(false);setLoading(false);return;}
+    if(!user || user.id!==OWNER_ADMIN_ID || user.app_metadata?.role!=="admin"){setAllowed(false);setLoading(false);return;}
     setAllowed(true);
     const {data:items,error}=await supabase.from("beetle_size_admin_inbox").select("*").order("created_at",{ascending:false});
     if(error){setMessage("運営受信箱を読み込めませんでした。");setLoading(false);return;}
