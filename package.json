@@ -7,12 +7,15 @@
     "build": "next build",
     "start": "next start",
     "lint": "tsc --noEmit",
-    "check:migrations": "node scripts/check-supabase-migrations.mjs"
+    "check:migrations": "node scripts/check-supabase-migrations.mjs",
+    "build:cloudflare": "opennextjs-cloudflare build",
+    "preview:cloudflare": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",
     "@supabase/supabase-js": "^2.49.1",
-    "next": "^15.2.4",
+    "next": "^15.5.29",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
@@ -20,11 +23,14 @@
     "@types/node": "^22.13.10",
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
-    "typescript": "^5.8.2"
+    "typescript": "^5.8.2",
+    "@opennextjs/cloudflare": "1.20.20",
+    "wrangler": "4.172.1"
   },
   "overrides": {
     "next": {
       "postcss": "^8.5.23"
-    }
+    },
+    "terser": "^5.51.4"
   }
 }
