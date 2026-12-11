@@ -65,7 +65,7 @@ export default function MyPage() {
     setTermsBusy(true);
     setMessage("");
     try {
-      const { error } = await createClient().rpc("accept_current_terms", { p_terms_version: "2026-12-11-0pct" });
+      const { error } = await createClient().rpc("accept_current_terms", { p_terms_version: "2026-12-11-5pct" });
       if (error) throw error;
       setTermsAccepted(true);
       setMessage("利用規約への同意を記録しました。");
@@ -149,7 +149,7 @@ export default function MyPage() {
     if (authError) throw authError;
     if (!user) { router.replace("/"); return; }
     const { data: termsAcceptance, error: termsAcceptanceError } = await supabase.from("terms_acceptances")
-      .select("id").eq("user_id", user.id).eq("terms_version", "2026-12-11-0pct").maybeSingle();
+      .select("id").eq("user_id", user.id).eq("terms_version", "2026-12-11-5pct").maybeSingle();
     if (termsAcceptanceError) setMessage("利用規約への同意状況を確認できませんでした。ページを再読み込みしてください。");
     else setTermsAccepted(Boolean(termsAcceptance));
     const { data: feeData, error: feeError } = await supabase.from("platform_fee_ledger")
