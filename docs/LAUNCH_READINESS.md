@@ -9,7 +9,7 @@
 - Stagingで追加したRLS migration `20261213010000_enable_rls_on_private_fee_tables` と、anon admin RPC EXECUTE revokeを確認済み。公開テーブルにRLS無効のものは0。
 - Preview deployment `dpl_27oPoPFnwqhLxAGMbGzmzm9hBnhF`（main commit、Preview用Supabase環境変数）は作成済みだが、最後の確認時点で `BUILDING`。READY確認と画面/認証の手動テストは未完了。
 - 2アカウントE2E（登録、ログイン、出品、注文、交換、発送、受取、権限境界）は未完了。ユーザー本人が管理する2つのメールアカウントでの操作・メール確認が必要。実在アカウントをこちらで勝手に作成せず、パスワードもチャットで求めない。
-- Cloudflareはまだ接続されていない。アカウント作成、API Token/Account ID、GitHub Actions Secrets/Variables、Worker runtime variablesの設定が必要。秘密情報はChatGPTに貼らない。Cloudflare Workerのデプロイ・workers.dev上の検証・DNS切替は未実施。CIではOpenNext bundle build成功まで確認したが、CloudflareのFree 3 MiB compressed Worker limitへの適合は実デプロイ時に別途確認する。
+- Cloudflareはまだ接続されていない。アカウント作成、API Token/Account ID、GitHub Actions Secrets/Variables、Worker runtime variablesの設定が必要。秘密情報はChatGPTに貼らない。Cloudflare Workerのデプロイ・workers.dev上の検証・DNS切替は未実施。Cloudflareは2026-09-04にWorkerサイズ制限を変更し、現在はFree/Paid共通で非圧縮64 MiB、圧縮サイズ上限なし。次のCI更新でWrangler dry-runによる実バンドルサイズ確認を追加する。
 - Vercel Hobbyは商用マーケットプレイスの本番運用には使用しない。Cloudflareの利用条件・運用制限を確認し、Workers上の検証が完了するまでは本番aliasを切り替えない。Workers Paid等の課金は明示承認なしに有効化しない。
 - Vercel重複プロジェクト `kuwakabu-sb-sfd9` は未削除。Vercel MCPに削除機能がないため、所有者が [削除画面](https://vercel.com/kuwakabu-sb/kuwakabu-sb-sfd9/settings/general#delete-project) で対象名を確認して削除する必要がある。メインの `kuwakabu-sb` プロジェクトは削除しない。
 - Supabase Leaked Password ProtectionはFreeプランでは有効化不可。Pro以上への変更は月額課金が発生するため未実施。保護者/契約者の確認と費用承認なしにアップグレードしない。
@@ -206,5 +206,5 @@ Supabase Dashboard → Authentication → URL Configuration
 - Configure the same two `NEXT_PUBLIC_SUPABASE_*` values in the Cloudflare Worker runtime Variables/Secrets dashboard. The deployment command uses `--keep-vars` to preserve dashboard-managed runtime variables.
 - The workflow deploys the Worker named in `wrangler.jsonc` and does not change DNS or the Vercel project. Validate the resulting `workers.dev` endpoint and complete end-to-end checks before considering a DNS cutover.
 - Cloudflare account creation, API token creation, GitHub secret/variable entry, Cloudflare preview/prod validation, and DNS cutover require the account owner. Never paste API tokens or other secrets into ChatGPT.
-- Cloudflare Workers Free currently includes 100,000 Worker requests per day; Workers Paid starts at USD $5/month, with additional usage pricing. Check compressed Worker bundle size against the Free 3 MiB limit before first deployment. Do not enable a paid plan without explicit approval of recurring charges.
+- Cloudflare Workers Free currently includes 100,000 Worker requests/day and 10 ms CPU per request; Workers Paid starts at USD $5/month, with additional usage pricing. Worker size is currently capped at 64 MiB uncompressed on both Free and Paid plans, with no compressed-size limit. The CI workflow runs `wrangler deploy --dry-run --outdir .wrangler-dry-run` to display and validate the actual upload bundle size. Do not enable a paid plan without explicit approval of recurring charges.
 - This is deployment preparation only. Cloudflare is not connected, no credentials were added, and no Cloudflare deployment or DNS change was performed.
