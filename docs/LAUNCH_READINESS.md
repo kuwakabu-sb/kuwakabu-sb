@@ -176,3 +176,15 @@ Supabase Dashboard → Authentication → URL Configuration
 ## 完了判定
 
 実取引開始可能と判断するには、上記1〜4の人手確認、2アカウントE2Eテスト、ホスティング・決済事業者の利用条件確認がすべて必要。現時点で確認できたのは、アプリのビルド・本番ページ配信・DB基礎・注文/交換/手数料台帳の実装確認まで。実取引開始できる完成状態ではない。
+
+
+## Cloudflare Worker deployment preparation (2026-12-13)
+
+- Added a manual-only GitHub Actions workflow at `.github/workflows/deploy-cloudflare.yml`. It runs only when manually dispatched; it does not automatically deploy on pushes or merges.
+- Before running it, configure GitHub repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The API token should use Cloudflare's "Edit Cloudflare Workers" template and be scoped to the intended account.
+- Configure GitHub repository variables `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` for build-time substitution. These are public client configuration values; never put a Supabase service-role key in GitHub variables or Cloudflare Worker variables.
+- Configure the same two `NEXT_PUBLIC_SUPABASE_*` values in the Cloudflare Worker runtime Variables/Secrets dashboard. The deployment command uses `--keep-vars` to preserve dashboard-managed runtime variables.
+- The workflow deploys the Worker named in `wrangler.jsonc` and does not change DNS or the Vercel project. Validate the resulting `workers.dev` endpoint and complete end-to-end checks before considering a DNS cutover.
+- Cloudflare account creation, API token creation, GitHub secret/variable entry, Cloudflare preview/prod validation, and DNS cutover require the account owner. Never paste API tokens or other secrets into ChatGPT.
+- Cloudflare Workers Free currently includes 100,000 Worker requests per day; Workers Paid starts at USD $5/month, with additional usage pricing. Check compressed Worker bundle size against the Free 3 MiB limit before first deployment. Do not enable a paid plan without explicit approval of recurring charges.
+- This is deployment preparation only. Cloudflare is not connected, no credentials were added, and no Cloudflare deployment or DNS change was performed.
