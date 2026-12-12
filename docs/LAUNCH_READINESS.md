@@ -1,3 +1,23 @@
+# 2026-12-13 最新確認（テスト環境・公開前ブロッカー／この節を最優先）
+
+- PR #83（Cloudflare Workerの手動デプロイ準備）をmainへsquash merge済み。merge commit `fabfda1d3ea975ab4fd7ec5dbe89fac62a387c7b`。Cloudflareデプロイはworkflow_dispatchのみで、自動デプロイ・DNS変更は行わない。
+- GitHub Actions main CI run `49031423092`（#627）：npm install、migration filename check、npm audit、TypeScript lint、Next.js build、OpenNext Cloudflare Worker bundle buildの全工程がsuccess。
+- Vercel Production deployment `dpl_75mVijDa38xscffdxegcREy7x5DU` は `READY`。main commit `fabfda1d3ea975ab4fd7ec5dbe89fac62a387c7b`。production aliasは `https://kuwakabu-sb.vercel.app`。Preview用Supabase URL/anon keyはPreview targetに限定して登録し、Production用環境変数はProduction targetのまま。Productionの接続先は変更していない。
+- Staging Supabase project `kuwakabu-sb-test`（project ref `yimassklhmelgjdjmxil`、東京リージョン）は `ACTIVE_HEALTHY`。GitHub mainのDB構造を反映し、migration履歴131件。公開テーブル21/21でRLS有効、privateテーブル2/2でRLS有効。private schemaのUSAGEはanon/authenticatedともに不可。private fee/payment tablesへのanon/authenticated SELECT権限なし。
+- Staging DBの手数料設定は `fees_paused=true`、`fee_rate_basis_points=0`、`fee_effective_after=null`。auth.users 0、listings 0、orders 0、fee ledger 0。実在のテストアカウント・出品・注文はまだ作成していない。Production DBは別プロジェクトであり、staging準備作業では変更していない。
+- Staging Security Advisor：critical 0。ログイン済みRPCのSECURITY DEFINER警告22件（アプリ認証/当事者・管理者チェックを前提に必要なものとして維持）。private 2テーブルのRLS有効・ポリシーなしはINFO（直接アクセス権もない）。漏洩パスワード保護はFreeプランでは有効化できず未解決。
+- Stagingで追加したRLS migration `20261213010000_enable_rls_on_private_fee_tables` と、anon admin RPC EXECUTE revokeを確認済み。公開テーブルにRLS無効のものは0。
+- Preview deployment `dpl_27oPoPFnwqhLxAGMbGzmzm9hBnhF`（main commit、Preview用Supabase環境変数）は作成済みだが、最後の確認時点で `BUILDING`。READY確認と画面/認証の手動テストは未完了。
+- 2アカウントE2E（登録、ログイン、出品、注文、交換、発送、受取、権限境界）は未完了。ユーザー本人が管理する2つのメールアカウントでの操作・メール確認が必要。実在アカウントをこちらで勝手に作成せず、パスワードもチャットで求めない。
+- Cloudflareはまだ接続されていない。アカウント作成、API Token/Account ID、GitHub Actions Secrets/Variables、Worker runtime variablesの設定が必要。秘密情報はChatGPTに貼らない。Cloudflare Workerのデプロイ・workers.dev上の検証・DNS切替は未実施。CIではOpenNext bundle build成功まで確認したが、CloudflareのFree 3 MiB compressed Worker limitへの適合は実デプロイ時に別途確認する。
+- Vercel Hobbyは商用マーケットプレイスの本番運用には使用しない。Cloudflareの利用条件・運用制限を確認し、Workers上の検証が完了するまでは本番aliasを切り替えない。Workers Paid等の課金は明示承認なしに有効化しない。
+- Vercel重複プロジェクト `kuwakabu-sb-sfd9` は未削除。Vercel MCPに削除機能がないため、所有者が [削除画面](https://vercel.com/kuwakabu-sb/kuwakabu-sb-sfd9/settings/general#delete-project) で対象名を確認して削除する必要がある。メインの `kuwakabu-sb` プロジェクトは削除しない。
+- Supabase Leaked Password ProtectionはFreeプランでは有効化不可。Pro以上への変更は月額課金が発生するため未実施。保護者/契約者の確認と費用承認なしにアップグレードしない。
+- 実決済・売上分配・エスクロー・配送会社の代引APIは未接続。手数料は本番・stagingとも0％停止中を維持。未成年の契約資格、特商法表示、プライバシー/規約、禁止生体・輸入規制、死着/紛争対応の法務確認も公開前に必要。
+- 以上から、現時点は「ビルド・DB基礎・権限の一部確認済み」だが「商用取引開始可能」「全機能E2E完了」ではない。外部アカウント設定・実機操作・契約/法務確認が終わるまで、売買開始を案内しない。
+
+---
+
 # 2026-12-13 最新ライブ確認（最優先・main commit faad6b500e01）
 
 - GitHub Actions main CI run `49028503614`：全ジョブ成功。npm install、migration filename check、npm audit、lint、Next.js production build、Cloudflare Worker bundle buildがすべて完了・success。
