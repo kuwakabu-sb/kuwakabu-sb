@@ -13,6 +13,21 @@
 - Vercelの重複プロジェクト `kuwakabu-sb-sfd9` は削除未完了。削除は不可逆操作のため、所有者がVercelの削除画面で内容を確認して最終確定する必要がある。
 - この文書の以下の「現在の確認済み状態」およびホスティング候補の記述には、2026-12-11時点のスナップショットが含まれる。上記の2026-12-13確認と矛盾する古いdeployment ID、CI状態、ホスティング候補の進捗は履歴情報として扱い、最新状態はこの節を参照する。各古いセキュリティ監査数値や設定値は再確認なしに現時点の数値として引用しない。
 
+## 2026-12-13 追加ライブ監査（最新の実測値・上記の古い数値を上書き）
+
+- Vercel Production：deployment `dpl_3TEZjcxjL9f4w376xaygbNzj5bs9` が `READY`。commit `3fc44ce20d2dedc90dcce60f2c4fb2237b4cd6d4`、本番alias `https://kuwakabu-sb.vercel.app` と `https://kuwakabu-sb-git-main-kuwakabu-sb.vercel.app` を確認。Build logは `Build Completed`。直近24時間のRuntime Errorsは0件。
+- Supabase：`ACTIVE_HEALTHY`。本番 `supabase_migrations.schema_migrations` は128件。公開スキーマの全21テーブルでRLS有効。公開スキーマにRLS無効のテーブルなし。
+- Supabase権限：`private` スキーマのUSAGEはanon/authenticatedともにfalse。privateテーブルへのanon/authenticated直接権限なし。手数料台帳・注文イベント等のセンシティブなテーブルでanon権限なし。Storageはlisting-photosの公開SELECTのみで、アップロード/更新/削除はauthenticatedユーザーが自分のフォルダに限定。
+- SECURITY DEFINER：authenticated実行可能としてSecurity Advisorが警告する関数は22件。anon実行可能は0件。公開SECURITY DEFINER関数のsearch_pathはすべて空文字固定。認証uidチェックのない読み取り関数は `get_exchange_interest_counts`（承認済み出品の交換希望数集計）と `get_current_platform_fee_policy`（公開用の現在の手数料ポリシー）の2件で、いずれも読み取り専用。管理者RPCには管理者ロール確認とauth.uid()チェックを確認。警告を消すために必要なRPCの権限を一括剥奪しない。
+- Supabase Advisor最新結果：critical 0件。warningは漏洩パスワード保護無効1件とauthenticatedからSECURITY DEFINER関数を実行可能22件。infoは未使用インデックス26件。未使用インデックスは利用実績が少ないため削除しない。漏洩パスワード保護はSupabase Freeでは利用不可のため、有料プランへ変更せず未解決として記録（公式：https://supabase.com/docs/guides/auth/password-security）。
+- 現在の本番設定：`fees_paused=true`、`fee_rate_basis_points=0`、`fee_effective_after=null`。手数料台帳0件、注文0件、出品0件。規約同意テーブルには `2026-12-11-0pct` の同意記録1件。運営手数料0％を維持し、再開・徴収・有料プラン変更はしていない。
+- オークション終了処理のCron `kuwakabu-process-listing-auctions` は毎分実行・active=true。
+- 本番アプリのビルド・配信とDBの権限設定は確認済み。ただし本番データに出品・注文がなく、2アカウントの登録・出品・購入・交換・発送・受取を通したE2Eテストは未実施。これは未検証であり、動作成功とみなさない。
+- Vercelの重複プロジェクト `kuwakabu-sb-sfd9` は引き続き存在。削除は不可逆のため、所有者が削除画面で最終確認するまで残す。
+- 商用利用の重要な制約：Vercelの現行Hobby規約はpersonal or non-commercial useに限定。クワカブSBを商用マーケットプレイスとして運用する前に、商用利用可能なホスティングへ移行する必要がある（公式：https://vercel.com/legal/terms）。Netlify Freeは商用利用可能・Next.js SSR対応と公式が明記しているが、Free枠の上限があり、Netlifyアカウント接続・環境変数登録・Deploy Preview検証・DNS切替は未実施（https://www.netlify.com/solutions/web-applications/）。運営者が18歳未満の場合は日本の契約要件・法定代理人の同意/関与とNetlifyの利用条件を先に確認し、年齢や契約主体を偽らない。
+- この追加監査は読み取り専用の点検。取引データの作成、手数料設定変更、プラン変更、ドメイン/DNS変更、プロジェクト削除は行っていない。
+
+
 
 最終確認日：2026-12-11（JST・本番デプロイ/CI再照合）
 
