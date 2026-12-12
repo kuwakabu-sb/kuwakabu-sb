@@ -1,5 +1,19 @@
 # クワカブSB 公開前チェックリスト
 
+最終確認日：2026-12-13（JST・最新本番デプロイ再確認）
+
+## 2026-12-13 最新確認（この節を最優先）
+
+- Vercel本番デプロイ：deployment `dpl_H3R7psaquc9CCKPUYzzAsd5EEWny` が `READY`。GitHub `main` のコミット `59deaead03c905532126c645b954627c10d95cb3` を実行し、production alias `https://kuwakabu-sb.vercel.app` と `https://kuwakabu-sb-git-main-kuwakabu-sb.vercel.app` などに割り当て済み。alias errorなし。
+- Vercelのプロジェクト詳細でも最新デプロイは上記deploymentで `READY`。この確認はビルド・デプロイ状態の確認であり、ログイン後の全機能E2Eテストを意味しない。
+- Supabaseプロジェクト `wffzugczrennkkruiclp` は `ACTIVE_HEALTHY`。この確認だけでは全テーブル・全RPCの動作保証にはならない。
+- GitHub PR #78 のCloudflare/OpenNext構成とTerser脆弱性修正はmainにマージ済み。GitHub Actionsでlint、npm audit、Next.js build、Cloudflare Worker bundle buildが成功。ただしCloudflareアカウントへの環境変数登録・Cloudflare上のpreview実行・本番デプロイ・DNS切替は未実施。Cloudflare用 `.dev.vars.example` はプレースホルダーであり、本番秘密情報ではない。
+- 運営手数料は引き続き0％・徴収停止中。手数料再開、決済接続、課金プラン変更は実施していない。
+- 2アカウントを使った実取引フローのE2Eテストは未完了。テスト用の別アカウントとユーザー本人による操作が必要。架空の本番注文・出品を作成してテストしない。
+- Vercelの重複プロジェクト `kuwakabu-sb-sfd9` は削除未完了。削除は不可逆操作のため、所有者がVercelの削除画面で内容を確認して最終確定する必要がある。
+- この文書の以下の「現在の確認済み状態」およびホスティング候補の記述には、2026-12-11時点のスナップショットが含まれる。上記の2026-12-13確認と矛盾する古いdeployment ID、CI状態、ホスティング候補の進捗は履歴情報として扱い、最新状態はこの節を参照する。各古いセキュリティ監査数値や設定値は再確認なしに現時点の数値として引用しない。
+
+
 最終確認日：2026-12-11（JST・本番デプロイ/CI再照合）
 
 > **現在は運営手数料0％・徴収停止中。** 本番DBで `fees_paused=true`、`fee_rate_basis_points=0`、未精算台帳0件を確認。停止中は売買・交換の手数料計上も未払いによる新規活動制限も無効。将来の再開は事前告知・明示的同意・適用開始日時の設定後に限り、再開前に作成された出品には遡及適用しない。
