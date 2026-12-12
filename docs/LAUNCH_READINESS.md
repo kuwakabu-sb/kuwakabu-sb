@@ -1,3 +1,19 @@
+# 2026-12-13 最新ライブ確認（最優先・main commit faad6b500e01）
+
+- GitHub Actions main CI run `49028503614`：全ジョブ成功。npm install、migration filename check、npm audit、lint、Next.js production build、Cloudflare Worker bundle buildがすべて完了・success。
+- Vercel本番：deployment `dpl_4sArqMqKthwaTkdyNC6mxT5pfz54` が `READY`。commit `faad6b500e012b2b8f4cb6bd62ca469d5a38d3ce`。本番alias `https://kuwakabu-sb.vercel.app` を確認。
+- Vercel runtime errors：直近24時間で0件。
+- Supabase migrations：本番migration履歴 129 件を確認。
+- Supabase Security Advisor：critical 0件。authenticated実行可能なSECURITY DEFINER RPC警告22件（既存機能上必要なため維持）、漏洩パスワード保護無効1件（Freeプラン制約で未解決）。Performance Advisorのunused index INFOは26件。利用実績がまだ少ないため、インデックスは削除しない。
+- 本番DBの手数料設定：`fees_paused=true`、`fee_rate_basis_points=0`、`fee_effective_after=null`。手数料台帳0件、注文0件、出品0件。手数料0％・徴収停止を維持。
+- GitHubのopen PR：0件。
+- Vercelの重複プロジェクト `kuwakabu-sb-sfd9` は引き続き存在。削除は不可逆操作のため、所有者の最終確認が必要。
+- 2アカウントE2E、Cloudflare/Netlify等の商用利用可能なホスティング移行、独自ドメイン/DNS切替は未完了。これらを完了したとは扱わない。
+
+この節は文書内の古いdeployment ID・CI状態・migration件数・Advisor件数に優先する。実取引開始可能との判定ではない。
+
+---
+
 # クワカブSB 公開前チェックリスト
 
 最終確認日：2026-12-13（JST・最新本番デプロイ再確認）
