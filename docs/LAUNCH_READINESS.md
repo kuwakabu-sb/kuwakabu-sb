@@ -25,7 +25,16 @@
 - 本番アプリのビルド・配信とDBの権限設定は確認済み。ただし本番データに出品・注文がなく、2アカウントの登録・出品・購入・交換・発送・受取を通したE2Eテストは未実施。これは未検証であり、動作成功とみなさない。
 - Vercelの重複プロジェクト `kuwakabu-sb-sfd9` は引き続き存在。削除は不可逆のため、所有者が削除画面で最終確認するまで残す。
 - 商用利用の重要な制約：Vercelの現行Hobby規約はpersonal or non-commercial useに限定。クワカブSBを商用マーケットプレイスとして運用する前に、商用利用可能なホスティングへ移行する必要がある（公式：https://vercel.com/legal/terms）。Netlify Freeは商用利用可能・Next.js SSR対応と公式が明記しているが、Free枠の上限があり、Netlifyアカウント接続・環境変数登録・Deploy Preview検証・DNS切替は未実施（https://www.netlify.com/solutions/web-applications/）。運営者が18歳未満の場合は日本の契約要件・法定代理人の同意/関与とNetlifyの利用条件を先に確認し、年齢や契約主体を偽らない。
-- この追加監査は読み取り専用の点検。取引データの作成、手数料設定変更、プラン変更、ドメイン/DNS変更、プロジェクト削除は行っていない。
+- この追加監査では取引データの作成、手数料設定変更、プラン変更、ドメイン/DNS変更、プロジェクト削除は行っていない。後続のSECURITY DEFINER対策migrationは下記に記録。
+
+## 2026-12-13 SECURITY DEFINER追加対策（後続更新）
+
+- 最新DB migration `20261212212629_revoke_default_public_function_execute` を本番適用。Postgresが今後作成する関数について、グローバルな `PUBLIC` EXECUTE自動付与を無効化し、`public` スキーマでは `anon`・`authenticated`・`service_role` への自動付与も無効化。
+- 既存RPCの権限は変更していない。Advisorの22件はアプリのログイン済み利用者が実際に使う必要があるRPCで、全22件とも `anon` EXECUTEなし、`PUBLIC` EXECUTEなし、固定空 `search_path` を確認。22件中20件は `auth.uid()` を使ったログイン・所有者/当事者チェックを含む。管理者RPC5件はさらに `app_metadata` の管理者ロール確認を含む。残る2件は読み取り専用の安全な情報（現在の手数料ポリシー、承認済み出品の交換希望数）だけを返す。
+- そのためAdvisorの `authenticated_security_definer_function_executable` 22件は意図したRPC公開を検知する警告として残す。これらを一括でREVOKEすると、利用者の規約同意・購入・注文更新・交換・入札・管理者機能が壊れるため実施しない。Supabase公式も関数ごとの必要性を判断し、PUBLICおよび各ロールのEXECUTE権限を個別に絞ることを推奨（https://supabase.com/docs/guides/database/functions）。
+- 新しい関数のデフォルトEXECUTE権限を閉じる設定は本番DBで検証済み。既存22 RPCのauthenticated EXECUTEは維持、anon/public EXECUTEは0件。今後追加するRPCは必要なロールへ明示的にGRANTすること。
+- 最新の本番デプロイは `dpl_8RVEG8AN7g9L8G8wmHcxzd1cagmM`、commit `de66cef3c49dae8e995b3b8e1ace907529babdad`、状態 `READY`、本番alias `https://kuwakabu-sb.vercel.app`。直近1時間のruntime errors 0件。GitHub Actions CI #621はlint成功、Next.js build実行中の時点で確認しており、全CI完了とは未確認。
+- Supabase本番migration履歴は129件。手数料0％・停止中の設定は変更していない。漏洩パスワード保護の警告1件はSupabase Freeプランの制約により未解決。
 
 
 
