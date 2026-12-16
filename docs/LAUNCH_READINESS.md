@@ -1,3 +1,18 @@
+# 2026-12-14 ライブ確認（PR #86反映後）
+
+- PR #86（重複していた `beetle_size_records` のSELECTポリシー削除）をmainへsquash merge済み。migration `20261214055912_remove_duplicate_beetle_size_select_policy` を本番・stagingの両Supabaseプロジェクトに適用済み。
+- GitHub Actions main CI run #633（run ID `49223467668`）：npm install、migration filename check、npm audit gate、TypeScript lint、Next.js build、Cloudflare Worker bundle build、Wrangler dry-run bundle-size validationがすべてsuccess。
+- Vercel Production deployment `dpl_8ci5aDUgJHDn4wtHPXqy8dTHsQUU` は `READY`。main commit `d589f9f56043eaf4e364a3127e22aef25bdd834f`。本番alias `https://kuwakabu-sb.vercel.app` を維持。
+- 本番・stagingともにpublic tables 21/21でRLS有効。public schemaのSECURITY DEFINER関数についてanon EXECUTE 0、PUBLIC EXECUTE 0、固定search_path 26/26、未設定0を確認。
+- `beetle_size_records` のSELECTポリシーは本番・stagingともに統合済みの1件のみ。
+- 本番・stagingの手数料設定はともに `fees_paused=true`、`fee_rate_basis_points=0`、`fee_effective_after=null`。0％停止を維持。
+- Staging Security Advisor critical 0。認証済みユーザー向けSECURITY DEFINER RPC警告22件は個別の認証・権限チェックを前提とする既存機能として維持。漏洩パスワード保護はFreeプラン制約で未解決。
+- Staging auth.users 0、listings 0、orders 0。2アカウントE2Eは未実施。
+- Cloudflareアカウント・API token・GitHub secrets/variablesは未設定。Cloudflare deployおよびDNS cutoverは未実施。重複Vercel project `kuwakabu-sb-sfd9` は未削除。
+- これはビルド・DB権限の確認記録であり、実取引開始可能・商用移行完了の判定ではない。実機E2E、契約・法務確認、商用利用可能なホスティングへの移行が引き続き必要。
+
+---
+
 # 2026-12-13 最新確認（テスト環境・公開前ブロッカー／この節を最優先）
 
 - PR #83（Cloudflare Workerの手動デプロイ準備）をmainへsquash merge済み。merge commit `fabfda1d3ea975ab4fd7ec5dbe89fac62a387c7b`。Cloudflareデプロイはworkflow_dispatchのみで、自動デプロイ・DNS変更は行わない。
